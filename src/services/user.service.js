@@ -1,10 +1,15 @@
-
 import {
     findUserById,
+    findUsers,
     updateUser
 } from '../repositories/user.repository.js';
 
 import { findUserByEmail } from '../repositories/auth.repository.js';
+
+// List users for pickers
+export const listUsers = async ({ excludeUserId, search, limit }) => {
+    return await findUsers({ excludeUserId, search, limit });
+};
 
 // Update user profile
 export const updateUserProfile = async (userId, userData) => {

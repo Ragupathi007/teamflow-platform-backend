@@ -129,7 +129,14 @@ export const addProjectMemberService = async (projectId, requesterId, memberData
         throw createError('Invalid project role', 400);
     }
 
-    const user = await findUserByEmail(memberData.email);
+    let user = null;
+
+    if (memberData.userId) {
+        // When adding from workspace member picker, resolve by userId.
+        user = { id: memberData.userId };
+    } else {
+        user = await findUserByEmail(memberData.email);
+    }
 
     if (!user) {
         throw createError('No registered user found with this email', 404);

@@ -1,4 +1,3 @@
-
 import { z } from 'zod';
 
 export const updateUserSchema = z.object({
@@ -22,3 +21,12 @@ export const updateUserSchema = z.object({
         message: 'At least one field must be provided'
     }
 );
+
+export const listUsersQuerySchema = z.object({
+    search: z
+        .string()
+        .trim()
+        .max(100, 'Search cannot exceed 100 characters')
+        .optional(),
+    limit: z.coerce.number().int().min(1).max(50).default(20).optional()
+});

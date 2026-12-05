@@ -1,7 +1,24 @@
-
 import {
-    updateUserProfile, getUserProfile
+    updateUserProfile, getUserProfile, listUsers
 } from '../services/user.service.js';
+
+// List users for member pickers
+export const getUsers = async (req, res, next) => {
+    try {
+        const users = await listUsers({
+            excludeUserId: req.user.id,
+            search: req.query.search,
+            limit: req.query.limit
+        });
+
+        return res.status(200).json({
+            success: true,
+            data: users
+        });
+    } catch (error) {
+        next(error);
+    }
+};
 
 // Update current user's profile
 export const updateMe = async (req, res, next) => {

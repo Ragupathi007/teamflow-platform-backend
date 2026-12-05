@@ -1,5 +1,4 @@
-
-import { eq } from 'drizzle-orm';
+import { and, asc, eq, ilike, ne, or } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 import { users } from '../db/schema.js';
@@ -18,6 +17,34 @@ export const findUserById = async (userId) => {
         .limit(1);
 
     return result[0] || null;
+};
+
+// List users for member pickers (exclude current user; optional search)
+export const findUsers = async ({ excludeUserId, search, limit = 20 } = {}) => {
+    const conditions = [];
+
+    if (excludeUserId) {
+        conditions.push(ne(users.id, excludeUserId));
+    }
+
+    if (search) {
+        const pattern = `%${search}%`;
+        conditions.push(or(ilike(users.name, pattern), ilike(users.email, pattern)));
+    }
+
+    let query = db
+        .select({
+            id: users.id,
+            name: users.name,
+            email: users.email
+        })
+        .from(users);
+
+    if (conditions.length > 0) {
+        query = query.where(and(...conditions));
+    }
+
+    return await query.orderBy(asc(users.name)).limit(limit);
 };
 
 // Update user profile

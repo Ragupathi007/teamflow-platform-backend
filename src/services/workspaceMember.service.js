@@ -1,4 +1,3 @@
-
 import {
     findUserByEmail,
     findWorkspaceById,
@@ -9,6 +8,7 @@ import {
     updateWorkspaceMember,
     removeWorkspaceMember
 } from '../repositories/workspaceMember.repository.js';
+import { findUserById } from '../repositories/user.repository.js';
 
 // Reusable error helper
 const createError = (message, statusCode) => {
@@ -57,10 +57,19 @@ export const addWorkspaceMemberService = async (
         throw createError('Only the workspace owner can assign the admin role', 403);
     }
 
-    const user = await findUserByEmail(memberData.email);
+    let user = null;
 
-    if (!user) {
-        throw createError('No registered user found with this email', 404);
+    if (memberData.userId) {
+        user = await findUserById(memberData.userId);
+        if (!user) {
+            throw createError('User not found', 404);
+        }
+    } else {
+        user = await findUserByEmail(memberData.email);
+
+        if (!user) {
+            throw createError('No registered user found with this email', 404);
+        }
     }
 
     const existingMembership = await findWorkspaceMembership(

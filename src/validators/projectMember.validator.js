@@ -2,15 +2,18 @@ import { z } from 'zod';
 
 const projectRoleSchema = z.enum(['lead', 'admin', 'member', 'viewer']);
 
-// Add project member
+// Add project member (supports selecting an existing workspace member by userId)
 export const addProjectMemberSchema = z.object({
     email: z
         .string()
         .trim()
         .email('Please provide a valid email address')
-        .toLowerCase(),
-
+        .toLowerCase()
+        .optional(),
+    userId: z.string().uuid('Invalid user ID').optional(),
     role: projectRoleSchema.default('member')
+}).refine((data) => Boolean(data.email || data.userId), {
+    message: 'Select a workspace member'
 });
 
 // Update project member role

@@ -1,17 +1,21 @@
-
 import { z } from 'zod';
 
 // Add workspace member
 export const addWorkspaceMemberSchema = z.object({
+    userId: z.string().uuid('Invalid user ID').optional(),
     email: z
         .string()
         .trim()
         .email('Please provide a valid email address')
-        .toLowerCase(),
+        .toLowerCase()
+        .optional(),
 
     role: z
         .enum(['admin', 'member'])
         .default('member')
+}).refine((data) => data.userId || data.email, {
+    message: 'Either userId or email is required',
+    path: ['userId']
 });
 
 // Update workspace member role
