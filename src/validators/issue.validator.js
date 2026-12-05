@@ -1,0 +1,60 @@
+import { z } from 'zod';
+
+const issueTypeSchema = z.enum(['task', 'bug', 'story', 'epic']);
+const issueStatusSchema = z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done']);
+const issuePrioritySchema = z.enum(['lowest', 'low', 'medium', 'high', 'highest']);
+
+export const projectIssueParamsSchema = z.object({
+    projectId: z.string().uuid('Invalid project ID')
+});
+
+export const issueIdParamSchema = z.object({
+    id: z.string().uuid('Invalid issue ID')
+});
+
+export const createIssueSchema = z.object({
+    title: z
+        .string()
+        .trim()
+        .min(1, 'Issue title is required') 
+        .max(255, 'Issue title cannot exceed 255 characters'),
+    description: z
+        .string()
+        .trim()
+        .max(5000, 'Description cannot exceed 5000 characters')
+        .nullable()
+        .optional(),
+    type: issueTypeSchema.optional(),
+    status: issueStatusSchema.optional(),
+    priority: issuePrioritySchema.optional(),
+    assigneeId: z.string().uuid('Invalid assignee ID').nullable().optional()
+});
+
+export const updateIssueSchema = z.object({
+    title: z
+        .string()
+        .trim()
+        .min(1, 'Issue title is required')
+        .max(255, 'Issue title cannot exceed 255 characters')
+        .optional(),
+    description: z
+        .string()
+        .trim()
+        .max(5000, 'Description cannot exceed 5000 characters')
+        .nullable()
+        .optional(),
+    type: issueTypeSchema.optional(),
+    status: issueStatusSchema.optional(),
+    priority: issuePrioritySchema.optional(),
+    assigneeId: z.string().uuid('Invalid assignee ID').nullable().optional()
+}).refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided'
+});
+
+export const listIssuesQuerySchema = z.object({
+    status: issueStatusSchema.optional(),
+    type: issueTypeSchema.optional(),
+    priority: issuePrioritySchema.optional(),
+    assigneeId: z.string().uuid('Invalid assignee ID').optional(),
+    search: z.string().trim().max(255, 'Search cannot exceed 255 characters').optional()
+});

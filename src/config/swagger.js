@@ -45,6 +45,10 @@ const swaggerOptions = {
             {
                 name: 'Project Members',
                 description: 'Project membership and role management endpoints'
+            },
+            {
+                name: 'Issues',
+                description: 'Issue management endpoints'
             }
         ],
         components: {
@@ -747,6 +751,63 @@ const swaggerOptions = {
                     properties: {
                         success: { type: 'boolean', example: true },
                         message: { type: 'string', example: 'Project member removed successfully' }
+                    }
+                },
+                Issue: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', format: 'uuid' },
+                        projectId: { type: 'string', format: 'uuid' },
+                        issueNumber: { type: 'integer', example: 12 },
+                        title: { type: 'string', example: 'Fix login redirect' },
+                        description: { type: 'string', nullable: true, example: 'Fix the authentication redirect issue' },
+                        type: { type: 'string', enum: ['task', 'bug', 'story', 'epic'], example: 'bug' },
+                        status: { type: 'string', enum: ['backlog', 'todo', 'in_progress', 'in_review', 'done'], example: 'todo' },
+                        priority: { type: 'string', enum: ['lowest', 'low', 'medium', 'high', 'highest'], example: 'high' },
+                        reporterId: { type: 'string', format: 'uuid' },
+                        assigneeId: { type: 'string', format: 'uuid', nullable: true },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' }
+                    }
+                },
+                CreateIssueRequest: {
+                    type: 'object',
+                    required: ['title'],
+                    properties: {
+                        title: { type: 'string', minLength: 1, maxLength: 255, example: 'Fix login redirect' },
+                        description: { type: 'string', nullable: true, example: 'Fix the authentication redirect issue' },
+                        type: { type: 'string', enum: ['task', 'bug', 'story', 'epic'], example: 'bug' },
+                        status: { type: 'string', enum: ['backlog', 'todo', 'in_progress', 'in_review', 'done'], example: 'todo' },
+                        priority: { type: 'string', enum: ['lowest', 'low', 'medium', 'high', 'highest'], example: 'high' },
+                        assigneeId: { type: 'string', format: 'uuid', nullable: true }
+                    }
+                },
+                UpdateIssueRequest: {
+                    type: 'object',
+                    minProperties: 1,
+                    properties: {
+                        title: { type: 'string', minLength: 1, maxLength: 255 },
+                        description: { type: 'string', nullable: true },
+                        type: { type: 'string', enum: ['task', 'bug', 'story', 'epic'] },
+                        status: { type: 'string', enum: ['backlog', 'todo', 'in_progress', 'in_review', 'done'] },
+                        priority: { type: 'string', enum: ['lowest', 'low', 'medium', 'high', 'highest'] },
+                        assigneeId: { type: 'string', format: 'uuid', nullable: true }
+                    }
+                },
+                IssueResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Issue retrieved successfully' },
+                        data: { $ref: '#/components/schemas/Issue' }
+                    }
+                },
+                IssuesListResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Issues retrieved successfully' },
+                        data: { type: 'array', items: { $ref: '#/components/schemas/Issue' } }
                     }
                 },
                 RegisterResponse: {

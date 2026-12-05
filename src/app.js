@@ -15,6 +15,7 @@ import {
     projectRouter
 } from './routes/project.routes.js';
 import projectMemberRoutes from './routes/projectMember.routes.js';
+import { projectIssueRouter, issueRouter } from './routes/issue.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';
 
 const app = express();
@@ -59,6 +60,8 @@ app.use('/api/v1/workspaces', workspaceMemberRoutes);
 app.use('/api/v1/workspaces', workspaceProjectRouter);
 app.use('/api/v1/projects', projectRouter);
 app.use('/api/v1/projects', projectMemberRoutes);
+app.use('/api/v1/projects', projectIssueRouter);
+app.use('/api/v1/issues', issueRouter);
 
 // Error handler must be registered after all routes
 app.use(globalErrorHandler);
