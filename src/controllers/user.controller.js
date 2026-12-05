@@ -7,8 +7,8 @@ export const getUsers = async (req, res, next) => {
     try {
         const users = await listUsers({
             excludeUserId: req.user.id,
-            search: req.query.search,
-            limit: req.query.limit
+            search: (req.validatedQuery ?? req.query).search,
+            limit: (req.validatedQuery ?? req.query).limit
         });
 
         return res.status(200).json({

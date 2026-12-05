@@ -29,7 +29,7 @@ export const getProjectIssues = async (req, res, next) => {
         const issues = await getProjectIssuesService(
             req.params.projectId,
             req.user.id,
-            req.query
+            req.validatedQuery ?? req.query
         );
 
         return res.status(200).json({
