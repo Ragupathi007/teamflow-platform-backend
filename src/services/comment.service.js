@@ -18,17 +18,7 @@ const canManageIssueLike = (workspaceMembership, projectMembership) => {
     return ['lead', 'admin', 'member'].includes(projectMembership?.role);
 };
 
-const canManageComment = (workspaceMembership, projectMembership, userId, commentUserId) => {
-    if (userId === commentUserId) {
-        return true;
-    }
 
-    if (['owner', 'admin'].includes(workspaceMembership?.role)) {
-        return true;
-    }
-
-    return ['lead', 'admin'].includes(projectMembership?.role);
-};
 
 const getCommentAccessContext = async (commentId, requesterId) => {
     const comment = await findCommentById(commentId);
@@ -150,7 +140,7 @@ export const getCommentsService = async (issueId, requesterId) => {
 export const updateCommentService = async (commentId, requesterId, content) => {
     const { comment, workspaceMembership, projectMembership } = await getCommentAccessContext(commentId, requesterId);
 
-    if (!canManageComment(workspaceMembership, projectMembership, requesterId, comment.userId)) {
+    if (requesterId !== comment.userId) {
         throw createError('You do not have permission to update this comment', 403);
     }
 
@@ -178,7 +168,7 @@ export const deleteCommentService = async (commentId, requesterId) => {
         throw createError('Comment not found', 404);
     }
 
-    if (!canManageComment(workspaceMembership, projectMembership, requesterId, comment.userId)) {
+    if (requesterId !== comment.userId) {
         throw createError('You do not have permission to delete this comment', 403);
     }
 
