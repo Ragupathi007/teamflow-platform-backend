@@ -1,4 +1,5 @@
 import { findIssueById } from '../repositories/issue.repository.js';
+import { findProjectById } from '../repositories/project.repository.js';
 import { findProjectMembershipByUser } from '../repositories/projectMember.repository.js';
 import { findWorkspaceById, findWorkspaceMembership } from '../repositories/workspace.repository.js';
 import { addComment, deleteComment, findCommentById, findCommentsByIssueId, updateComment } from '../repositories/comment.repository.js';
@@ -42,21 +43,27 @@ const getCommentAccessContext = async (commentId, requesterId) => {
         throw createError('Issue not found', 404);
     }
 
-    const workspace = await findWorkspaceById(issue.workspaceId);
+    const project = await findProjectById(issue.projectId);
+
+    if (!project) {
+        throw createError('Project not found', 404);
+    }
+
+    const workspace = await findWorkspaceById(project.workspaceId);
 
     if (!workspace) {
         throw createError('Workspace not found', 404);
     }
 
-    const workspaceMembership = await findWorkspaceMembership(issue.workspaceId, requesterId);
+    const workspaceMembership = await findWorkspaceMembership(project.workspaceId, requesterId);
 
     if (!workspaceMembership) {
         throw createError('You do not have access to this workspace', 403);
     }
 
-    const projectMembership = await findProjectMembershipByUser(issue.projectId, requesterId);
+    const projectMembership = await findProjectMembershipByUser(project.id, requesterId);
 
-    return { comment, issue, workspaceMembership, projectMembership };
+    return { comment, issue, project, workspace, workspaceMembership, projectMembership };
 };
 
 // Create a comment on an issue
@@ -67,19 +74,25 @@ export const createCommentService = async (issueId, requesterId, content) => {
         throw createError('Issue not found', 404);
     }
 
-    const workspace = await findWorkspaceById(issue.workspaceId);
+    const project = await findProjectById(issue.projectId);
+
+    if (!project) {
+        throw createError('Project not found', 404);
+    }
+
+    const workspace = await findWorkspaceById(project.workspaceId);
 
     if (!workspace) {
         throw createError('Workspace not found', 404);
     }
 
-    const workspaceMembership = await findWorkspaceMembership(issue.workspaceId, requesterId);
+    const workspaceMembership = await findWorkspaceMembership(project.workspaceId, requesterId);
 
     if (!workspaceMembership) {
         throw createError('You do not have access to this workspace', 403);
     }
 
-    const projectMembership = await findProjectMembershipByUser(issue.projectId, requesterId);
+    const projectMembership = await findProjectMembershipByUser(project.id, requesterId);
 
     if (!canManageIssueLike(workspaceMembership, projectMembership)) {
         throw createError('You do not have permission to comment on this issue', 403);
@@ -112,13 +125,19 @@ export const getCommentsService = async (issueId, requesterId) => {
         throw createError('Issue not found', 404);
     }
 
-    const workspace = await findWorkspaceById(issue.workspaceId);
+    const project = await findProjectById(issue.projectId);
+
+    if (!project) {
+        throw createError('Project not found', 404);
+    }
+
+    const workspace = await findWorkspaceById(project.workspaceId);
 
     if (!workspace) {
         throw createError('Workspace not found', 404);
     }
 
-    const workspaceMembership = await findWorkspaceMembership(issue.workspaceId, requesterId);
+    const workspaceMembership = await findWorkspaceMembership(project.workspaceId, requesterId);
 
     if (!workspaceMembership) {
         throw createError('You do not have access to this workspace', 403);
