@@ -41,6 +41,10 @@ const swaggerOptions = {
             {
                 name: 'Projects',
                 description: 'Project management endpoints'
+            },
+            {
+                name: 'Project Members',
+                description: 'Project membership and role management endpoints'
             }
         ],
         components: {
@@ -674,6 +678,75 @@ const swaggerOptions = {
                     properties: {
                         success: { type: 'boolean', example: true },
                         message: { type: 'string', example: 'Project deleted successfully' }
+                    }
+                },
+                ProjectMember: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', format: 'uuid', example: 'd1e2f3a4-b5c6-7890-abcd-ef0123456789' },
+                        projectId: { type: 'string', format: 'uuid', example: '9b0f2e1a-3c4d-5e6f-8a9b-0c1d2e3f4a5b' },
+                        userId: { type: 'string', format: 'uuid', example: '0f8fad5b-d9cb-469f-a165-70867728950e' },
+                        name: { type: 'string', example: 'Grace Hopper' },
+                        email: { type: 'string', format: 'email', example: 'grace@example.com' },
+                        role: { type: 'string', enum: ['lead', 'admin', 'member', 'viewer'], example: 'member' },
+                        joinedAt: { type: 'string', format: 'date-time', example: '2026-11-25T09:00:00.000Z' }
+                    }
+                },
+                AddProjectMemberRequest: {
+                    type: 'object',
+                    required: ['email'],
+                    properties: {
+                        email: { type: 'string', format: 'email', example: 'grace@example.com' },
+                        role: { type: 'string', enum: ['lead', 'admin', 'member', 'viewer'], default: 'member', example: 'member' }
+                    }
+                },
+                UpdateProjectMemberRequest: {
+                    type: 'object',
+                    required: ['role'],
+                    properties: {
+                        role: { type: 'string', enum: ['lead', 'admin', 'member', 'viewer'], example: 'viewer' }
+                    }
+                },
+                AddProjectMemberResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project member added successfully' },
+                        data: { $ref: '#/components/schemas/ProjectMember' }
+                    }
+                },
+                GetProjectMembersResponse: {
+                    type: 'object',
+                    required: ['success', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        data: { type: 'array', items: { $ref: '#/components/schemas/ProjectMember' } }
+                    }
+                },
+                GetProjectMemberResponse: {
+                    type: 'object',
+                    required: ['success', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        data: { $ref: '#/components/schemas/ProjectMember' }
+                    }
+                },
+                UpdateProjectMemberResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project member role updated successfully' },
+                        data: { $ref: '#/components/schemas/ProjectMember' }
+                    }
+                },
+                RemoveProjectMemberResponse: {
+                    type: 'object',
+                    required: ['success', 'message'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project member removed successfully' }
                     }
                 },
                 RegisterResponse: {
