@@ -16,6 +16,7 @@ import {
 } from './routes/project.routes.js';
 import projectMemberRoutes from './routes/projectMember.routes.js';
 import { projectIssueRouter, issueRouter } from './routes/issue.routes.js';
+import commentRouter from './routes/comment.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';
 
 const app = express();
@@ -62,6 +63,7 @@ app.use('/api/v1/projects', projectRouter);
 app.use('/api/v1/projects', projectMemberRoutes);
 app.use('/api/v1/projects', projectIssueRouter);
 app.use('/api/v1/issues', issueRouter);
+app.use('/api/v1', commentRouter);
 
 // Error handler must be registered after all routes
 app.use(globalErrorHandler);

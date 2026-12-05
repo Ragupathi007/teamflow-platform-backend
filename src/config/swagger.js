@@ -49,6 +49,10 @@ const swaggerOptions = {
             {
                 name: 'Issues',
                 description: 'Issue management endpoints'
+            },
+            {
+                name: 'Comments',
+                description: 'Issue comment endpoints'
             }
         ],
         components: {
@@ -808,6 +812,59 @@ const swaggerOptions = {
                         success: { type: 'boolean', example: true },
                         message: { type: 'string', example: 'Issues retrieved successfully' },
                         data: { type: 'array', items: { $ref: '#/components/schemas/Issue' } }
+                    }
+                },
+                Comment: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', format: 'uuid' },
+                        issueId: { type: 'string', format: 'uuid' },
+                        userId: { type: 'string', format: 'uuid' },
+                        content: { type: 'string', example: 'We should fix the redirect logic.' },
+                        authorName: { type: 'string', example: 'Grace Hopper' },
+                        authorEmail: { type: 'string', format: 'email', example: 'grace@example.com' },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        updatedAt: { type: 'string', format: 'date-time' }
+                    }
+                },
+                CreateCommentRequest: {
+                    type: 'object',
+                    required: ['content'],
+                    properties: {
+                        content: { type: 'string', minLength: 1, maxLength: 5000, example: 'We should fix the redirect logic.' }
+                    }
+                },
+                UpdateCommentRequest: {
+                    type: 'object',
+                    minProperties: 1,
+                    properties: {
+                        content: { type: 'string', minLength: 1, maxLength: 5000 }
+                    }
+                },
+                CommentResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Comment created successfully' },
+                        data: { $ref: '#/components/schemas/Comment' }
+                    }
+                },
+                CommentsListResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Comments retrieved successfully' },
+                        data: { type: 'array', items: { $ref: '#/components/schemas/Comment' } }
+                    }
+                },
+                DeleteCommentResponse: {
+                    type: 'object',
+                    required: ['success', 'message'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Comment deleted successfully' }
                     }
                 },
                 RegisterResponse: {
