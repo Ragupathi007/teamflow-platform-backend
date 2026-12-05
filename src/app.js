@@ -10,6 +10,10 @@ import authRoutes from './routes/auth.routes.js';
 import userRoutes from './routes/user.routes.js';
 import workspaceRoutes from './routes/workspace.routes.js';
 import workspaceMemberRoutes from './routes/workspaceMember.routes.js';
+import {
+    workspaceProjectRouter,
+    projectRouter
+} from './routes/project.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';
 
 const app = express();
@@ -51,6 +55,8 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/workspaces', workspaceRoutes);
 app.use('/api/v1/workspaces', workspaceMemberRoutes);
+app.use('/api/v1/workspaces', workspaceProjectRouter);
+app.use('/api/v1/projects', projectRouter);
 
 // Error handler must be registered after all routes
 app.use(globalErrorHandler);

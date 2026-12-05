@@ -37,6 +37,10 @@ const swaggerOptions = {
             {
                 name: 'Workspace Members',
                 description: 'Workspace membership and role management endpoints'
+            },
+            {
+                name: 'Projects',
+                description: 'Project management endpoints'
             }
         ],
         components: {
@@ -529,6 +533,147 @@ const swaggerOptions = {
                             type: 'string',
                             example: 'Workspace member removed successfully'
                         }
+                    }
+                },
+                Project: {
+                    type: 'object',
+                    properties: {
+                        id: {
+                            type: 'string',
+                            format: 'uuid',
+                            example: '9b0f2e1a-3c4d-5e6f-8a9b-0c1d2e3f4a5b'
+                        },
+                        workspaceId: {
+                            type: 'string',
+                            format: 'uuid',
+                            example: '6a1f2c3d-4b5e-6789-abcd-ef0123456789'
+                        },
+                        name: {
+                            type: 'string',
+                            example: 'Website Redesign'
+                        },
+                        key: {
+                            type: 'string',
+                            example: 'WEB',
+                            description:
+                                'Short project key, unique within a workspace.'
+                        },
+                        description: {
+                            type: 'string',
+                            nullable: true,
+                            example: 'Marketing website rebuild'
+                        },
+                        createdBy: {
+                            type: 'string',
+                            format: 'uuid',
+                            example: '0f8fad5b-d9cb-469f-a165-70867728950e'
+                        },
+                        createdAt: {
+                            type: 'string',
+                            format: 'date-time',
+                            example: '2026-11-25T09:00:00.000Z'
+                        },
+                        updatedAt: {
+                            type: 'string',
+                            format: 'date-time',
+                            example: '2026-11-25T09:00:00.000Z'
+                        }
+                    }
+                },
+                CreateProjectRequest: {
+                    type: 'object',
+                    required: ['name', 'key'],
+                    properties: {
+                        name: {
+                            type: 'string',
+                            minLength: 2,
+                            maxLength: 150,
+                            example: 'Website Redesign'
+                        },
+                        key: {
+                            type: 'string',
+                            minLength: 2,
+                            maxLength: 10,
+                            example: 'WEB',
+                            description:
+                                'Trimmed and uppercased by the server before saving.'
+                        },
+                        description: {
+                            type: 'string',
+                            maxLength: 1000,
+                            example: 'Marketing website rebuild'
+                        }
+                    }
+                },
+                UpdateProjectRequest: {
+                    type: 'object',
+                    minProperties: 1,
+                    properties: {
+                        name: {
+                            type: 'string',
+                            minLength: 2,
+                            maxLength: 150,
+                            example: 'Website Redesign v2'
+                        },
+                        key: {
+                            type: 'string',
+                            minLength: 2,
+                            maxLength: 10,
+                            example: 'WEB2'
+                        },
+                        description: {
+                            type: 'string',
+                            maxLength: 1000,
+                            nullable: true,
+                            example: 'Updated scope'
+                        }
+                    }
+                },
+                CreateProjectResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project created successfully' },
+                        data: { $ref: '#/components/schemas/Project' }
+                    }
+                },
+                GetProjectsResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Projects retrieved successfully' },
+                        data: {
+                            type: 'array',
+                            items: { $ref: '#/components/schemas/Project' }
+                        }
+                    }
+                },
+                GetProjectResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project retrieved successfully' },
+                        data: { $ref: '#/components/schemas/Project' }
+                    }
+                },
+                UpdateProjectResponse: {
+                    type: 'object',
+                    required: ['success', 'message', 'data'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project updated successfully' },
+                        data: { $ref: '#/components/schemas/Project' }
+                    }
+                },
+                DeleteProjectResponse: {
+                    type: 'object',
+                    required: ['success', 'message'],
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Project deleted successfully' }
                     }
                 },
                 RegisterResponse: {
