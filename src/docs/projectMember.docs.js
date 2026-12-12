@@ -61,6 +61,47 @@
  *         schema:
  *           type: string
  *           format: uuid
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *           maxLength: 100
+ *         description: Search by member name or email (case-insensitive partial match)
+ *       - in: query
+ *         name: role
+ *         schema:
+ *           type: string
+ *           enum: [lead, admin, member, viewer]
+ *         description: Filter by project role
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [joinedAt]
+ *           default: joinedAt
+ *         description: Field to sort by
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *         description: Sort direction
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 50
+ *         description: Maximum number of members to return
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           default: 0
+ *         description: Number of members to skip
  *     responses:
  *       '200':
  *         description: Project members retrieved successfully.
