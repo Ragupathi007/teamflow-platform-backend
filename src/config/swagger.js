@@ -983,6 +983,59 @@ const swaggerOptions = {
                         }
                     }
                 },
+                Notification: {
+                    type: 'object',
+                    properties: {
+                        id: { type: 'string', format: 'uuid' },
+                        userId: { type: 'string', format: 'uuid' },
+                        type: { type: 'string', example: 'ISSUE_ASSIGNED' },
+                        title: { type: 'string', example: 'Issue assigned to you' },
+                        message: { type: 'string', example: 'You were assigned to PROJ-12' },
+                        entityType: { type: 'string', example: 'issue' },
+                        entityId: { type: 'string', format: 'uuid' },
+                        isRead: { type: 'boolean', example: false },
+                        createdAt: { type: 'string', format: 'date-time' },
+                        readAt: { type: 'string', format: 'date-time', nullable: true }
+                    }
+                },
+                NotificationsListResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Notifications retrieved successfully' },
+                        data: { type: 'array', items: { $ref: '#/components/schemas/Notification' } }
+                    }
+                },
+                NotificationResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Notification marked as read' },
+                        data: { $ref: '#/components/schemas/Notification' }
+                    }
+                },
+                NotificationUnreadCountResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Unread notification count retrieved successfully' },
+                        data: {
+                            type: 'object',
+                            properties: { unreadCount: { type: 'integer', example: 3 } }
+                        }
+                    }
+                },
+                NotificationReadAllResponse: {
+                    type: 'object',
+                    properties: {
+                        success: { type: 'boolean', example: true },
+                        message: { type: 'string', example: 'Notifications marked as read' },
+                        data: {
+                            type: 'object',
+                            properties: { updatedCount: { type: 'integer', example: 3 } }
+                        }
+                    }
+                },
                 UnauthorizedErrorResponse: {
                     type: 'object',
                     required: ['success', 'message'],
