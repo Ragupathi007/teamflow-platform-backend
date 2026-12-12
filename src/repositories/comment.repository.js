@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 import { comments, users } from '../db/schema.js';
@@ -25,16 +25,25 @@ export const findCommentById = async (commentId) => {
     return result[0] || null;
 };
 
-export const findCommentsByIssueId = async (issueId, { limit = 50, offset = 0 } = {}) => {
-    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
-    const safeOffset = Math.max(Number(offset) || 0, 0);
+export const findCommentsByIssueId = async (issueId, filters = {}) => {
+    const safeLimit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(filters.offset) || 0, 0);
+    const conditions = [eq(comments.issueId, issueId)];
+
+    if (filters.search) {
+        conditions.push(ilike(comments.content, `%${filters.search}%`));
+    }
+
+    const sortMap = { createdAt: comments.createdAt, updatedAt: comments.updatedAt };
+    const sortColumn = sortMap[filters.sortBy] || comments.createdAt;
+    const direction = filters.sortOrder === 'desc' ? desc : asc;
 
     return await db
         .select(commentSelection)
         .from(comments)
         .innerJoin(users, eq(comments.userId, users.id))
-        .where(eq(comments.issueId, issueId))
-        .orderBy(asc(comments.createdAt))
+        .where(and(...conditions))
+        .orderBy(direction(sortColumn))
         .limit(safeLimit)
         .offset(safeOffset);
 };

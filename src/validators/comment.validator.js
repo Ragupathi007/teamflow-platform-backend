@@ -31,6 +31,9 @@ export const updateCommentSchema = z.object({
 );
 
 export const listCommentsQuerySchema = z.object({
+    search: z.string().trim().max(255, 'Search cannot exceed 255 characters').optional(),
+    sortBy: z.enum(['createdAt', 'updatedAt']).optional().default('createdAt'),
+    sortOrder: z.enum(['asc', 'desc']).optional().default('asc'),
     limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
     offset: z.coerce.number().int().min(0).default(0).optional()
 });

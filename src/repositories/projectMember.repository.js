@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 import { projectMembers, users } from '../db/schema.js';
@@ -45,9 +45,20 @@ export const addProjectMember = async (memberData) => {
 };
 
 // Get all project members
-export const findProjectMembers = async (projectId, { limit = 50, offset = 0 } = {}) => {
-    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
-    const safeOffset = Math.max(Number(offset) || 0, 0);
+export const findProjectMembers = async (projectId, filters = {}) => {
+    const safeLimit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(filters.offset) || 0, 0);
+    const conditions = [eq(projectMembers.projectId, projectId)];
+
+    if (filters.role) {
+        conditions.push(eq(projectMembers.role, filters.role));
+    }
+    if (filters.search) {
+        const pattern = `%${filters.search}%`;
+        conditions.push(or(ilike(users.name, pattern), ilike(users.email, pattern)));
+    }
+
+    const direction = filters.sortOrder === 'asc' ? asc : desc;
 
     return await db
         .select({
@@ -61,8 +72,8 @@ export const findProjectMembers = async (projectId, { limit = 50, offset = 0 } =
         })
         .from(projectMembers)
         .innerJoin(users, eq(projectMembers.userId, users.id))
-        .where(eq(projectMembers.projectId, projectId))
-        .orderBy(desc(projectMembers.joinedAt))
+        .where(and(...conditions))
+        .orderBy(direction(projectMembers.joinedAt))
         .limit(safeLimit)
         .offset(safeOffset);
 };

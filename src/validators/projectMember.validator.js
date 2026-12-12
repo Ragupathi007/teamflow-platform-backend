@@ -36,6 +36,10 @@ export const projectMemberIdParamsSchema = z.object({
 
 
 export const listProjectMembersQuerySchema = z.object({
+    search: z.string().trim().max(100, 'Search cannot exceed 100 characters').optional(),
+    role: z.enum(['lead', 'admin', 'member', 'viewer']).optional(),
+    sortBy: z.enum(['joinedAt']).optional().default('joinedAt'),
+    sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
     limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
     offset: z.coerce.number().int().min(0).default(0).optional()
 });
