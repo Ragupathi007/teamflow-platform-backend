@@ -8,7 +8,9 @@ import {
     timestamp,
     unique,
     integer,
-    boolean
+    boolean,
+    index,
+    jsonb
 } from 'drizzle-orm/pg-core';
 
 // ==========================================
@@ -402,25 +404,50 @@ export const sprintIssues = pgTable('sprint_issues', {
 export const activityLogs = pgTable('activity_logs', {
     id: uuid('id').defaultRandom().primaryKey(),
 
-    issueId: uuid('issue_id')
-        .references(() => issues.id, { onDelete: 'cascade' }),
+    actorId: uuid('actor_id')
+        .notNull()
+        .references(() => users.id),
 
-    userId: uuid('user_id')
-        .references(() => users.id, { onDelete: 'set null' }),
+    workspaceId: uuid('workspace_id')
+        .references(() => workspaces.id, { onDelete: 'cascade' }),
 
-    action: varchar('action', { length: 100 }).notNull(),
+    projectId: uuid('project_id')
+        .references(() => projects.id, { onDelete: 'cascade' }),
 
-    details: text('details'),
+    entityType: varchar('entity_type', { length: 30 }).notNull(),
+
+    entityId: uuid('entity_id').notNull(),
+
+    action: varchar('action', { length: 60 }).notNull(),
+
+    metadata: jsonb('metadata').notNull().default({}),
 
     createdAt: timestamp('created_at', { withTimezone: true })
         .defaultNow()
         .notNull()
-});
+}, (table) => [
+    index('activity_workspace_created_idx').on(table.workspaceId, table.createdAt),
+    index('activity_project_created_idx').on(table.projectId, table.createdAt)
+]);
 
 
 // ==========================================
 // 15. NOTIFICATIONS
 // ==========================================
+
+export const notificationTypeEnum = pgEnum('notification_type', [
+    'WORKSPACE_MEMBER_ADDED',
+    'WORKSPACE_ROLE_CHANGED',
+    'WORKSPACE_MEMBER_REMOVED',
+    'PROJECT_MEMBER_ADDED',
+    'PROJECT_ROLE_CHANGED',
+    'PROJECT_MEMBER_REMOVED',
+    'ISSUE_ASSIGNED',
+    'ISSUE_STATUS_CHANGED',
+    'ISSUE_UPDATED',
+    'COMMENT_ADDED',
+    'USER_MENTIONED'
+]);
 
 export const notifications = pgTable('notifications', {
     id: uuid('id').defaultRandom().primaryKey(),
@@ -429,10 +456,15 @@ export const notifications = pgTable('notifications', {
         .notNull()
         .references(() => users.id, { onDelete: 'cascade' }),
 
-    issueId: uuid('issue_id')
-        .references(() => issues.id, { onDelete: 'set null' }),
+    type: notificationTypeEnum('type').notNull(),
+
+    title: varchar('title', { length: 200 }).notNull(),
 
     message: text('message').notNull(),
+
+    entityType: varchar('entity_type', { length: 30 }).notNull(),
+
+    entityId: uuid('entity_id').notNull(),
 
     isRead: boolean('is_read')
         .notNull()
@@ -440,5 +472,10 @@ export const notifications = pgTable('notifications', {
 
     createdAt: timestamp('created_at', { withTimezone: true })
         .defaultNow()
-        .notNull()
-});
+        .notNull(),
+
+    readAt: timestamp('read_at', { withTimezone: true })
+}, (table) => [
+    index('notifications_user_created_idx').on(table.userId, table.createdAt),
+    index('notifications_user_unread_idx').on(table.userId, table.isRead, table.createdAt)
+]);
