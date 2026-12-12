@@ -7,7 +7,7 @@ import {
     deleteWorkspace
 } from '../repositories/workspace.repository.js';
 import { AppError } from '../utils/AppError.js';
-import { requireWorkspaceMember } from '../utils/authorization.js';
+import { requireWorkspaceMember, requireWorkspaceRole } from '../utils/authorization.js';
 
 // Generate URL-friendly workspace slug
 const generateSlug = (name) => {
@@ -76,17 +76,11 @@ export const updateWorkspaceService = async (
         throw new AppError('Workspace not found', 404);
     }
 
-    const { membership } = await requireWorkspaceMember(workspaceId, userId, {
+    await requireWorkspaceRole(workspaceId, userId, ['owner', 'admin'], {
         workspace,
-        forbiddenMessage: 'You do not have access to this workspace'
+        forbiddenMessage: 'You do not have access to this workspace',
+        roleForbiddenMessage: 'Only workspace owners and admins can update the workspace'
     });
-
-    if (!['owner', 'admin'].includes(membership.role)) {
-        throw new AppError(
-            'Only workspace owners and admins can update the workspace',
-            403
-        );
-    }
 
     return await updateWorkspace(workspaceId, updateData);
 };
@@ -99,17 +93,11 @@ export const deleteWorkspaceService = async (workspaceId, userId) => {
         throw new AppError('Workspace not found', 404);
     }
 
-    const { membership } = await requireWorkspaceMember(workspaceId, userId, {
+    await requireWorkspaceRole(workspaceId, userId, ['owner'], {
         workspace,
-        forbiddenMessage: 'You do not have access to this workspace'
+        forbiddenMessage: 'You do not have access to this workspace',
+        roleForbiddenMessage: 'Only the workspace owner can delete the workspace'
     });
-
-    if (membership.role !== 'owner') {
-        throw new AppError(
-            'Only the workspace owner can delete the workspace',
-            403
-        );
-    }
 
     return await deleteWorkspace(workspaceId);
 };

@@ -1,12 +1,11 @@
 import {
     createProject,
     findProjectsByWorkspaceId,
-    findProjectById,
     updateProject,
     deleteProject
 } from '../repositories/project.repository.js';
 import { AppError } from '../utils/AppError.js';
-import { requireProjectAccess, requireWorkspaceMember } from '../utils/authorization.js';
+import { requireProjectAccess, requireWorkspaceRole } from '../utils/authorization.js';
 
 // 1. Create project
 export const createProjectService = async (
@@ -14,16 +13,10 @@ export const createProjectService = async (
     userId,
     projectData
 ) => {
-    const { membership } = await requireWorkspaceMember(workspaceId, userId, {
-        forbiddenMessage: 'You do not have access to this workspace'
+    await requireWorkspaceRole(workspaceId, userId, ['owner', 'admin'], {
+        forbiddenMessage: 'You do not have access to this workspace',
+        roleForbiddenMessage: 'Only workspace owners and admins can create projects'
     });
-
-    if (!['owner', 'admin'].includes(membership.role)) {
-        throw new AppError(
-            'Only workspace owners and admins can create projects',
-            403
-        );
-    }
 
     try {
         return await createProject(
@@ -49,8 +42,9 @@ export const createProjectService = async (
 
 // 2. Get all projects in a workspace
 export const getWorkspaceProjectsService = async (workspaceId, userId) => {
-    await requireWorkspaceMember(workspaceId, userId, {
-        forbiddenMessage: 'You do not have access to this workspace'
+    await requireWorkspaceRole(workspaceId, userId, ['owner', 'admin', 'member'], {
+        forbiddenMessage: 'You do not have access to this workspace',
+        roleForbiddenMessage: 'You do not have access to this workspace'
     });
 
     return await findProjectsByWorkspaceId(workspaceId);

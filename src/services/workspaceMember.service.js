@@ -1,15 +1,15 @@
 import {
     findWorkspaceMembership,
+    findUserByEmail,
     addWorkspaceMember,
     findWorkspaceMembers,
     findWorkspaceMemberById,
     updateWorkspaceMember,
     removeWorkspaceMember
 } from '../repositories/workspaceMember.repository.js';
-import { findUserByEmail } from '../repositories/workspaceMember.repository.js';
 import { findUserById } from '../repositories/user.repository.js';
 import { AppError } from '../utils/AppError.js';
-import { requireWorkspaceMember } from '../utils/authorization.js';
+import { requireWorkspaceMember, requireWorkspaceRole } from '../utils/authorization.js';
 
 // 1. Add workspace member
 export const addWorkspaceMemberService = async (
@@ -17,13 +17,15 @@ export const addWorkspaceMemberService = async (
     requesterId,
     memberData
 ) => {
-    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
-        forbiddenMessage: 'You are not a member of this workspace'
-    });
-
-    if (!['owner', 'admin'].includes(membership.role)) {
-        throw new AppError('You do not have permission to add members', 403);
-    }
+    const { membership } = await requireWorkspaceRole(
+        workspaceId,
+        requesterId,
+        ['owner', 'admin'],
+        {
+            forbiddenMessage: 'You are not a member of this workspace',
+            roleForbiddenMessage: 'You do not have permission to add members'
+        }
+    );
 
     // Only owners can assign the admin role
     if (memberData.role === 'admin' && membership.role !== 'owner') {
@@ -102,14 +104,10 @@ export const updateWorkspaceMemberService = async (
     requesterId,
     memberData
 ) => {
-    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
-        forbiddenMessage: 'You are not a member of this workspace'
+    await requireWorkspaceRole(workspaceId, requesterId, ['owner'], {
+        forbiddenMessage: 'You are not a member of this workspace',
+        roleForbiddenMessage: 'Only the workspace owner can update member roles'
     });
-
-    // Only the workspace owner can change member roles
-    if (membership.role !== 'owner') {
-        throw new AppError('Only the workspace owner can update member roles', 403);
-    }
 
     const targetMember = await findWorkspaceMemberById(
         workspaceId,
@@ -137,13 +135,15 @@ export const removeWorkspaceMemberService = async (
     memberId,
     requesterId
 ) => {
-    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
-        forbiddenMessage: 'You are not a member of this workspace'
-    });
-
-    if (!['owner', 'admin'].includes(membership.role)) {
-        throw new AppError('You do not have permission to remove members', 403);
-    }
+    const { membership } = await requireWorkspaceRole(
+        workspaceId,
+        requesterId,
+        ['owner', 'admin'],
+        {
+            forbiddenMessage: 'You are not a member of this workspace',
+            roleForbiddenMessage: 'You do not have permission to remove members'
+        }
+    );
 
     const targetMember = await findWorkspaceMemberById(
         workspaceId,

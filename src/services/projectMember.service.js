@@ -1,5 +1,5 @@
-import { findProjectById } from '../repositories/project.repository.js';
 import { findWorkspaceMembership } from '../repositories/workspace.repository.js';
+import { findUserById } from '../repositories/user.repository.js';
 import {
     addProjectMember,
     addProjectLeadMemberTransactional,
@@ -109,14 +109,15 @@ export const addProjectMemberService = async (projectId, requesterId, memberData
     let user = null;
 
     if (memberData.userId) {
-        // When adding from workspace member picker, resolve by userId.
-        user = { id: memberData.userId };
+        user = await findUserById(memberData.userId);
+        if (!user) {
+            throw new AppError('User not found', 404);
+        }
     } else {
         user = await findUserByEmail(memberData.email);
-    }
-
-    if (!user) {
-        throw new AppError('No registered user found with this email', 404);
+        if (!user) {
+            throw new AppError('No registered user found with this email', 404);
+        }
     }
 
     const targetWorkspaceMembership = await findWorkspaceMembership(
