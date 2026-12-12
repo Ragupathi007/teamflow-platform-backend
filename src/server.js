@@ -16,7 +16,7 @@ import workspaceRoutes from './routes/workspace.routes.js';
 import workspaceMemberRoutes from './routes/workspaceMember.routes.js';
 import { projectRouter, projectIssueRouter } from './routes/project.routes.js';
 import projectMemberRoutes from './routes/projectMember.routes.js';
-import issueRouter from './routes/issue.routes.js';
+import { issueRouter } from './routes/issue.routes.js';
 import commentRouter from './routes/comment.routes.js';
 import notificationRouter from './routes/notification.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';

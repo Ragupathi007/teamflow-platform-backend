@@ -63,3 +63,4 @@ projectRouter.delete(
     validate(projectIdParamSchema, 'params'),
     deleteProject
 );
+export const projectIssueRouter = Router();
