@@ -164,9 +164,9 @@ export const addProjectMemberService = async (projectId, requesterId, memberData
 
 
 // 2. Get all project members
-export const getProjectMembersService = async (projectId, requesterId) => {
+export const getProjectMembersService = async (projectId, requesterId, query = {}) => {
     await getProjectAccessContext(projectId, requesterId);
-    return await findProjectMembers(projectId);
+    return await findProjectMembers(projectId, query);
 };
 
 // 3. Get one project member

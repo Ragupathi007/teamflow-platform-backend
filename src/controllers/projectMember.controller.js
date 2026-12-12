@@ -30,7 +30,8 @@ export const getMembers = async (req, res, next) => {
     try {
         const members = await getProjectMembersService(
             req.params.projectId,
-            req.user.id
+            req.user.id,
+            req.validatedQuery ?? req.query
         );
 
         return res.status(200).json({

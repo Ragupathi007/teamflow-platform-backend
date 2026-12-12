@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.middleware.js';
 
 import {
     addWorkspaceMemberSchema,
+    listWorkspaceMembersQuerySchema,
     updateWorkspaceMemberSchema,
     workspaceMemberParamsSchema,
     workspaceMemberIdParamsSchema
@@ -36,6 +37,7 @@ router.post(
 router.get(
     '/:workspaceId/members',
     validate(workspaceMemberParamsSchema, 'params'),
+    validate(listWorkspaceMembersQuerySchema, 'query'),
     getMembers
 );
 

@@ -15,6 +15,7 @@ import {
     workspaceProjectParamsSchema,
     projectIdParamSchema,
     createProjectSchema,
+    listProjectsQuerySchema,
     updateProjectSchema
 } from '../validators/project.validator.js';
 
@@ -37,6 +38,7 @@ workspaceProjectRouter.post(
 workspaceProjectRouter.get(
     '/:workspaceId/projects',
     validate(workspaceProjectParamsSchema, 'params'),
+    validate(listProjectsQuerySchema, 'query'),
     getWorkspaceProjects
 );
 

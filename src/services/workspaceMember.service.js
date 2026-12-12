@@ -66,13 +66,14 @@ export const addWorkspaceMemberService = async (
 // 2. Get all workspace members
 export const getWorkspaceMembersService = async (
     workspaceId,
-    requesterId
+    requesterId,
+    query = {}
 ) => {
     await requireWorkspaceMember(workspaceId, requesterId, {
         forbiddenMessage: 'You are not a member of this workspace'
     });
 
-    return await findWorkspaceMembers(workspaceId);
+    return await findWorkspaceMembers(workspaceId, query);
 };
 
 // 3. Get one workspace member

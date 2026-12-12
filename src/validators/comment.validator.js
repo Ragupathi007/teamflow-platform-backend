@@ -29,3 +29,8 @@ export const updateCommentSchema = z.object({
         message: 'At least one field must be provided'
     }
 );
+
+export const listCommentsQuerySchema = z.object({
+    limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
+    offset: z.coerce.number().int().min(0).default(0).optional()
+});

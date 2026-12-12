@@ -13,6 +13,7 @@ import {
     commentIdParamsSchema,
     commentIssueIdParamsSchema,
     createCommentSchema,
+    listCommentsQuerySchema,
     updateCommentSchema
 } from '../validators/comment.validator.js';
 
@@ -31,6 +32,7 @@ commentRouter.post(
 commentRouter.get(
     '/issues/:issueId/comments',
     validate(commentIssueIdParamsSchema, 'params'),
+    validate(listCommentsQuerySchema, 'query'),
     getComments
 );
 

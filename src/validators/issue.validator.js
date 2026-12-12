@@ -56,5 +56,7 @@ export const listIssuesQuerySchema = z.object({
     type: issueTypeSchema.optional(),
     priority: issuePrioritySchema.optional(),
     assigneeId: z.string().uuid('Invalid assignee ID').optional(),
-    search: z.string().trim().max(255, 'Search cannot exceed 255 characters').optional()
+    search: z.string().trim().max(255, 'Search cannot exceed 255 characters').optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
+    offset: z.coerce.number().int().min(0).default(0).optional()
 });

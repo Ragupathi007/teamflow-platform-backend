@@ -67,11 +67,16 @@ export const findIssuesByProjectId = async (projectId, filters = {}) => {
         conditions.push(ilike(issues.title, `%${filters.search}%`));
     }
 
+    const limit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const offset = Math.max(Number(filters.offset) || 0, 0);
+
     return await db
         .select(baseIssueSelection)
         .from(issues)
         .where(and(...conditions))
-        .orderBy(desc(issues.createdAt), desc(issues.issueNumber));
+        .orderBy(desc(issues.createdAt), desc(issues.issueNumber))
+        .limit(limit)
+        .offset(offset);
 };
 
 export const findIssueById = async (issueId) => {

@@ -25,13 +25,18 @@ export const findCommentById = async (commentId) => {
     return result[0] || null;
 };
 
-export const findCommentsByIssueId = async (issueId) => {
+export const findCommentsByIssueId = async (issueId, { limit = 50, offset = 0 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+
     return await db
         .select(commentSelection)
         .from(comments)
         .innerJoin(users, eq(comments.userId, users.id))
         .where(eq(comments.issueId, issueId))
-        .orderBy(asc(comments.createdAt));
+        .orderBy(asc(comments.createdAt))
+        .limit(safeLimit)
+        .offset(safeOffset);
 };
 
 export const addComment = async (commentData) => {

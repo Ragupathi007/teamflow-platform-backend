@@ -85,8 +85,7 @@
  *       - Comments
  *     summary: Update a comment
  *     description: >
- *       Updates a comment. Only the comment author or an authorized workspace/project
- *       admin can update a comment.
+ *       Updates a comment. Only the comment author can update their own comment.
  *     operationId: updateIssueComment
  *     security:
  *       - bearerAuth: []
@@ -129,8 +128,8 @@
  *       - Comments
  *     summary: Delete a comment
  *     description: >
- *       Deletes a comment. Only the comment author or an authorized workspace/project
- *       admin can delete a comment.
+ *       Deletes a comment. The comment author can delete their own comment.
+ *       Workspace owners/admins and project leads/admins can also moderate by deleting comments.
  *     operationId: deleteIssueComment
  *     security:
  *       - bearerAuth: []

@@ -27,12 +27,17 @@ export const createProject = async (projectData, userId) => {
 };
 
 // Get all projects in a workspace
-export const findProjectsByWorkspaceId = async (workspaceId) => {
+export const findProjectsByWorkspaceId = async (workspaceId, { limit = 50, offset = 0 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+
     return await db
         .select()
         .from(projects)
         .where(eq(projects.workspaceId, workspaceId))
-        .orderBy(desc(projects.createdAt));
+        .orderBy(desc(projects.createdAt))
+        .limit(safeLimit)
+        .offset(safeOffset);
 };
 
 // Find project by ID

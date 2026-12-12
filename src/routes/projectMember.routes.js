@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.middleware.js';
 
 import {
     addProjectMemberSchema,
+    listProjectMembersQuerySchema,
     updateProjectMemberSchema,
     projectMemberParamsSchema,
     projectMemberIdParamsSchema
@@ -32,6 +33,7 @@ router.post(
 router.get(
     '/:projectId/members',
     validate(projectMemberParamsSchema, 'params'),
+    validate(listProjectMembersQuerySchema, 'query'),
     getMembers
 );
 

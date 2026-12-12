@@ -76,10 +76,10 @@ export const createCommentService = async (issueId, requesterId, content) => {
 };
 
 // List comments for an issue
-export const getCommentsService = async (issueId, requesterId) => {
+export const getCommentsService = async (issueId, requesterId, query = {}) => {
     await getIssueAccessContext(issueId, requesterId);
 
-    return await findCommentsByIssueId(issueId);
+    return await findCommentsByIssueId(issueId, query);
 };
 
 // Update a comment

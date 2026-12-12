@@ -29,7 +29,8 @@ export const getComments = async (req, res, next) => {
     try {
         const comments = await getCommentsService(
             req.params.issueId,
-            req.user.id
+            req.user.id,
+            req.validatedQuery ?? req.query
         );
 
         return res.status(200).json({

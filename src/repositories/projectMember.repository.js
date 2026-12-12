@@ -45,7 +45,10 @@ export const addProjectMember = async (memberData) => {
 };
 
 // Get all project members
-export const findProjectMembers = async (projectId) => {
+export const findProjectMembers = async (projectId, { limit = 50, offset = 0 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+
     return await db
         .select({
             id: projectMembers.id,
@@ -59,7 +62,9 @@ export const findProjectMembers = async (projectId) => {
         .from(projectMembers)
         .innerJoin(users, eq(projectMembers.userId, users.id))
         .where(eq(projectMembers.projectId, projectId))
-        .orderBy(desc(projectMembers.joinedAt));
+        .orderBy(desc(projectMembers.joinedAt))
+        .limit(safeLimit)
+        .offset(safeOffset);
 };
 
 // Get one project member by membership ID

@@ -41,13 +41,13 @@ export const createProjectService = async (
 };
 
 // 2. Get all projects in a workspace
-export const getWorkspaceProjectsService = async (workspaceId, userId) => {
+export const getWorkspaceProjectsService = async (workspaceId, userId, query = {}) => {
     await requireWorkspaceRole(workspaceId, userId, ['owner', 'admin', 'member'], {
         forbiddenMessage: 'You do not have access to this workspace',
         roleForbiddenMessage: 'You do not have access to this workspace'
     });
 
-    return await findProjectsByWorkspaceId(workspaceId);
+    return await findProjectsByWorkspaceId(workspaceId, query);
 };
 
 // 3. Get project by ID

@@ -62,7 +62,10 @@ export const addWorkspaceMember = async (memberData) => {
 };
 
 // 5. Get all workspace members
-export const findWorkspaceMembers = async (workspaceId) => {
+export const findWorkspaceMembers = async (workspaceId, { limit = 50, offset = 0 } = {}) => {
+    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+
     return await db
         .select({
             id: workspaceMembers.id,
@@ -78,7 +81,9 @@ export const findWorkspaceMembers = async (workspaceId) => {
             eq(workspaceMembers.userId, users.id)
         )
         .where(eq(workspaceMembers.workspaceId, workspaceId))
-        .orderBy(desc(workspaceMembers.joinedAt));
+        .orderBy(desc(workspaceMembers.joinedAt))
+        .limit(safeLimit)
+        .offset(safeOffset);
 };
 
 // 6. Find a specific workspace member

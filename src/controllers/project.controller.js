@@ -30,7 +30,8 @@ export const getWorkspaceProjects = async (req, res, next) => {
     try {
         const projects = await getWorkspaceProjectsService(
             req.params.workspaceId,
-            req.user.id
+            req.user.id,
+            req.validatedQuery ?? req.query
         );
 
         return res.status(200).json({

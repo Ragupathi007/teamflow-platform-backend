@@ -31,7 +31,8 @@ export const getMembers = async (req, res, next) => {
     try {
         const members = await getWorkspaceMembersService(
             req.params.workspaceId,
-            req.user.id
+            req.user.id,
+            req.validatedQuery ?? req.query
         );
 
         return res.status(200).json({
