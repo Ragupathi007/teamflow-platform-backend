@@ -3,6 +3,8 @@ import { z } from 'zod';
 const issueTypeSchema = z.enum(['task', 'bug', 'story', 'epic']);
 const issueStatusSchema = z.enum(['backlog', 'todo', 'in_progress', 'in_review', 'done']);
 const issuePrioritySchema = z.enum(['lowest', 'low', 'medium', 'high', 'highest']);
+const issueSortBySchema = z.enum(['createdAt', 'updatedAt', 'priority']);
+const sortOrderSchema = z.enum(['asc', 'desc']);
 
 export const projectIssueParamsSchema = z.object({
     projectId: z.string().uuid('Invalid project ID')
@@ -56,7 +58,10 @@ export const listIssuesQuerySchema = z.object({
     type: issueTypeSchema.optional(),
     priority: issuePrioritySchema.optional(),
     assigneeId: z.string().uuid('Invalid assignee ID').optional(),
+    reporterId: z.string().uuid('Invalid reporter ID').optional(),
     search: z.string().trim().max(255, 'Search cannot exceed 255 characters').optional(),
+    sortBy: issueSortBySchema.optional().default('createdAt'),
+    sortOrder: sortOrderSchema.optional().default('desc'),
     limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
     offset: z.coerce.number().int().min(0).default(0).optional()
 });

@@ -1,5 +1,5 @@
 
-import { eq, desc, and } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 
@@ -43,9 +43,19 @@ export const createWorkspace = async (workspaceData, userId) => {
 };
 
 // Get all workspaces belonging to a user
-export const findWorkspacesByUserId = async (userId, { limit = 50, offset = 0 } = {}) => {
-    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
-    const safeOffset = Math.max(Number(offset) || 0, 0);
+export const findWorkspacesByUserId = async (userId, filters = {}) => {
+    const safeLimit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(filters.offset) || 0, 0);
+    const conditions = [eq(workspaceMembers.userId, userId)];
+
+    if (filters.search) {
+        const pattern = `%${filters.search}%`;
+        conditions.push(or(ilike(workspaces.name, pattern), ilike(workspaces.slug, pattern)));
+    }
+
+    const sortMap = { createdAt: workspaces.createdAt, updatedAt: workspaces.updatedAt };
+    const sortColumn = sortMap[filters.sortBy] || workspaces.createdAt;
+    const direction = filters.sortOrder === 'asc' ? asc : desc;
 
     return await db
         .select({
@@ -63,8 +73,8 @@ export const findWorkspacesByUserId = async (userId, { limit = 50, offset = 0 } 
             workspaces,
             eq(workspaceMembers.workspaceId, workspaces.id)
         )
-        .where(eq(workspaceMembers.userId, userId))
-        .orderBy(desc(workspaces.createdAt))
+        .where(and(...conditions))
+        .orderBy(direction(sortColumn), desc(workspaces.createdAt))
         .limit(safeLimit)
         .offset(safeOffset);
 };

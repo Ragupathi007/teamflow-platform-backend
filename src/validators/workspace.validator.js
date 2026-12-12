@@ -45,6 +45,9 @@ export const workspaceIdSchema = z.object({
 
 
 export const listWorkspacesQuerySchema = z.object({
+    search: z.string().trim().max(150, 'Search cannot exceed 150 characters').optional(),
+    sortBy: z.enum(['createdAt', 'updatedAt']).optional().default('createdAt'),
+    sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
     limit: z.coerce.number().int().min(1).max(100).default(50).optional(),
     offset: z.coerce.number().int().min(0).default(0).optional()
 });

@@ -1,6 +1,60 @@
 /**
  * @openapi
  * /api/v1/workspaces/{workspaceId}/projects:
+ *   get:
+ *     tags:
+ *       - Projects
+ *     summary: List projects in a workspace
+ *     description: Returns projects in a workspace. Requires workspace membership.
+ *     operationId: getWorkspaceProjects
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: workspaceId
+ *         required: true
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Searches project name and key (case-insensitive).
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [createdAt, updatedAt]
+ *           default: createdAt
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 100
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           minimum: 0
+ *           default: 0
+ *     responses:
+ *       '200':
+ *         description: Projects retrieved successfully.
+ *       '401':
+ *         description: Authentication token is missing, invalid, or expired.
+ *       '403':
+ *         description: User does not have access to this workspace.
+ *       '404':
+ *         description: Workspace not found.
  *   post:
  *     tags:
  *       - Projects

@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 import { issues, users } from '../db/schema.js';
@@ -63,18 +63,36 @@ export const findIssuesByProjectId = async (projectId, filters = {}) => {
         conditions.push(eq(issues.assigneeId, filters.assigneeId));
     }
 
+    if (filters.reporterId) {
+        conditions.push(eq(issues.reporterId, filters.reporterId));
+    }
+
     if (filters.search) {
-        conditions.push(ilike(issues.title, `%${filters.search}%`));
+        const pattern = `%${filters.search}%`;
+        conditions.push(or(ilike(issues.title, pattern), ilike(issues.description, pattern)));
     }
 
     const limit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
     const offset = Math.max(Number(filters.offset) || 0, 0);
 
+    const sortMap = {
+        createdAt: issues.createdAt,
+        updatedAt: issues.updatedAt,
+        priority: issues.priority
+    };
+    const sortColumn = sortMap[filters.sortBy] || issues.createdAt;
+    const direction = filters.sortOrder === 'asc' ? asc : desc;
+    const orderBy = [direction(sortColumn)];
+    if (filters.sortBy !== 'createdAt') {
+        orderBy.push(desc(issues.createdAt));
+    }
+    orderBy.push(desc(issues.issueNumber));
+
     return await db
         .select(baseIssueSelection)
         .from(issues)
         .where(and(...conditions))
-        .orderBy(desc(issues.createdAt), desc(issues.issueNumber))
+        .orderBy(...orderBy)
         .limit(limit)
         .offset(offset);
 };

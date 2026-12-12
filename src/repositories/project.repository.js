@@ -1,4 +1,4 @@
-import { eq, desc, and } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, or } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 import { projects, projectMembers } from '../db/schema.js';
@@ -27,15 +27,25 @@ export const createProject = async (projectData, userId) => {
 };
 
 // Get all projects in a workspace
-export const findProjectsByWorkspaceId = async (workspaceId, { limit = 50, offset = 0 } = {}) => {
-    const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
-    const safeOffset = Math.max(Number(offset) || 0, 0);
+export const findProjectsByWorkspaceId = async (workspaceId, filters = {}) => {
+    const safeLimit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const safeOffset = Math.max(Number(filters.offset) || 0, 0);
+    const conditions = [eq(projects.workspaceId, workspaceId)];
+
+    if (filters.search) {
+        const pattern = `%${filters.search}%`;
+        conditions.push(or(ilike(projects.name, pattern), ilike(projects.key, pattern)));
+    }
+
+    const sortMap = { createdAt: projects.createdAt, updatedAt: projects.updatedAt };
+    const sortColumn = sortMap[filters.sortBy] || projects.createdAt;
+    const direction = filters.sortOrder === 'asc' ? asc : desc;
 
     return await db
         .select()
         .from(projects)
-        .where(eq(projects.workspaceId, workspaceId))
-        .orderBy(desc(projects.createdAt))
+        .where(and(...conditions))
+        .orderBy(direction(sortColumn), desc(projects.createdAt))
         .limit(safeLimit)
         .offset(safeOffset);
 };

@@ -86,9 +86,27 @@
  *           type: string
  *           format: uuid
  *       - in: query
+ *         name: reporterId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
  *         name: search
  *         schema:
  *           type: string
+ *         description: Searches issue title and description (case-insensitive).
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [createdAt, updatedAt, priority]
+ *           default: createdAt
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
  *       - in: query
  *         name: limit
  *         schema:
