@@ -1,9 +1,4 @@
-import { findProjectById } from '../repositories/project.repository.js';
 import { findProjectMembershipByUser } from '../repositories/projectMember.repository.js';
-import {
-    findWorkspaceById,
-    findWorkspaceMembership
-} from '../repositories/workspace.repository.js';
 import {
     createIssue,
     deleteIssue,
@@ -11,12 +6,8 @@ import {
     findIssuesByProjectId,
     updateIssue
 } from '../repositories/issue.repository.js';
-
-const createError = (message, statusCode) => {
-    const error = new Error(message);
-    error.statusCode = statusCode;
-    return error;
-};
+import { AppError } from '../utils/AppError.js';
+import { requireProjectAccess } from '../utils/authorization.js';
 
 const canManageIssue = (workspaceMembership, projectMembership) => {
     if (['owner', 'admin'].includes(workspaceMembership.role)) {
@@ -35,23 +26,9 @@ const canDeleteIssue = (workspaceMembership, projectMembership) => {
 };
 
 const getProjectAccessContext = async (projectId, requesterId) => {
-    const project = await findProjectById(projectId);
-
-    if (!project) {
-        throw createError('Project not found', 404);
-    }
-
-    const workspace = await findWorkspaceById(project.workspaceId);
-
-    if (!workspace) {
-        throw createError('Workspace not found', 404);
-    }
-
-    const workspaceMembership = await findWorkspaceMembership(project.workspaceId, requesterId);
-
-    if (!workspaceMembership) {
-        throw createError('You do not have access to this workspace', 403);
-    }
+    const { project, workspaceMembership } = await requireProjectAccess(projectId, requesterId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
     const projectMembership = await findProjectMembershipByUser(projectId, requesterId);
 
@@ -62,7 +39,7 @@ const getIssueAccessContext = async (issueId, requesterId) => {
     const issue = await findIssueById(issueId);
 
     if (!issue) {
-        throw createError('Issue not found', 404);
+        throw new AppError('Issue not found', 404);
     }
 
     const access = await getProjectAccessContext(issue.projectId, requesterId);
@@ -74,7 +51,7 @@ const ensureAssigneeIsProjectMember = async (projectId, assigneeId) => {
     const assigneeMembership = await findProjectMembershipByUser(projectId, assigneeId);
 
     if (!assigneeMembership) {
-        throw createError('Assignee must be a member of this project', 400);
+        throw new AppError('Assignee must be a member of this project', 400);
     }
 };
 
@@ -82,7 +59,7 @@ export const createIssueService = async (projectId, requesterId, issueData) => {
     const { workspaceMembership, projectMembership } = await getProjectAccessContext(projectId, requesterId);
 
     if (!canManageIssue(workspaceMembership, projectMembership)) {
-        throw createError('You do not have permission to create issues in this project', 403);
+        throw new AppError('You do not have permission to create issues in this project', 403);
     }
 
     if (issueData.assigneeId) {
@@ -102,7 +79,7 @@ export const createIssueService = async (projectId, requesterId, issueData) => {
         });
     } catch (error) {
         if (error.code === '23505') {
-            throw createError('Issue number conflict. Please retry.', 409);
+            throw new AppError('Issue number conflict. Please retry.', 409);
         }
 
         throw error;
@@ -125,7 +102,7 @@ export const updateIssueService = async (issueId, requesterId, updateData) => {
     const { issue, workspaceMembership, projectMembership } = await getIssueAccessContext(issueId, requesterId);
 
     if (!canManageIssue(workspaceMembership, projectMembership)) {
-        throw createError('You do not have permission to update this issue', 403);
+        throw new AppError('You do not have permission to update this issue', 403);
     }
 
     if (Object.prototype.hasOwnProperty.call(updateData, 'assigneeId')) {
@@ -139,7 +116,7 @@ export const updateIssueService = async (issueId, requesterId, updateData) => {
     const updated = await updateIssue(issueId, updateData);
 
     if (!updated) {
-        throw createError('Issue not found', 404);
+        throw new AppError('Issue not found', 404);
     }
 
     return updated;
@@ -149,13 +126,13 @@ export const deleteIssueService = async (issueId, requesterId) => {
     const { workspaceMembership, projectMembership } = await getIssueAccessContext(issueId, requesterId);
 
     if (!canDeleteIssue(workspaceMembership, projectMembership)) {
-        throw createError('You do not have permission to delete this issue', 403);
+        throw new AppError('You do not have permission to delete this issue', 403);
     }
 
     const deleted = await deleteIssue(issueId);
 
     if (!deleted) {
-        throw createError('Issue not found', 404);
+        throw new AppError('Issue not found', 404);
     }
 
     return deleted;
