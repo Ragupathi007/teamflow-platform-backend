@@ -14,6 +14,7 @@ import { validate } from '../middleware/validate.middleware.js';
 
 import {
     createWorkspaceSchema,
+    listWorkspacesQuerySchema,
     updateWorkspaceSchema,
     workspaceIdSchema
 } from '../validators/workspace.validator.js';
@@ -29,7 +30,7 @@ router.post(
     createWorkspace
 );
 
-router.get('/', getMyWorkspaces);
+router.get('/', validate(listWorkspacesQuerySchema, 'query'), getMyWorkspaces);
 
 router.get(
     '/:id',

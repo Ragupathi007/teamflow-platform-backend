@@ -28,7 +28,10 @@ export const createWorkspace = async (req, res, next) => {
 // 2. Get my workspaces
 export const getMyWorkspaces = async (req, res, next) => {
     try {
-        const workspaces = await getMyWorkspacesService(req.user.id);
+        const workspaces = await getMyWorkspacesService(
+            req.user.id,
+            req.validatedQuery ?? req.query
+        );
 
         return res.status(200).json({
             success: true,

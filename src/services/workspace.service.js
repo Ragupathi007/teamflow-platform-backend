@@ -44,8 +44,8 @@ export const createWorkspaceService = async (userId, workspaceData) => {
 };
 
 // 2. Get all workspaces belonging to the logged-in user
-export const getMyWorkspacesService = async (userId) => {
-    return await findWorkspacesByUserId(userId);
+export const getMyWorkspacesService = async (userId, query = {}) => {
+    return await findWorkspacesByUserId(userId, query);
 };
 
 // 3. Get workspace details
