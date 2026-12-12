@@ -12,6 +12,14 @@ const canManageIssueLike = (workspaceMembership, projectMembership) => {
     return ['lead', 'admin', 'member'].includes(projectMembership?.role);
 };
 
+const canModerateComments = (workspaceMembership, projectMembership) => {
+    if (['owner', 'admin'].includes(workspaceMembership?.role)) {
+        return true;
+    }
+
+    return ['lead', 'admin'].includes(projectMembership?.role);
+};
+
 const getIssueAccessContext = async (issueId, requesterId) => {
     const issue = await findIssueById(issueId);
 
@@ -99,9 +107,12 @@ export const updateCommentService = async (commentId, requesterId, content) => {
 
 // Delete a comment
 export const deleteCommentService = async (commentId, requesterId) => {
-    const { comment } = await getCommentAccessContext(commentId, requesterId);
+    const { comment, workspaceMembership, projectMembership } = await getCommentAccessContext(commentId, requesterId);
 
-    if (requesterId !== comment.userId) {
+    const isAuthor = requesterId === comment.userId;
+    const canModerate = canModerateComments(workspaceMembership, projectMembership);
+
+    if (!isAuthor && !canModerate) {
         throw new AppError('You do not have permission to delete this comment', 403);
     }
 
