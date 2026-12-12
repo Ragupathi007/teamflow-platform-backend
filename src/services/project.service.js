@@ -1,55 +1,12 @@
 import {
-    findWorkspaceById,
-    findWorkspaceMembership
-} from '../repositories/workspace.repository.js';
-
-import {
     createProject,
     findProjectsByWorkspaceId,
     findProjectById,
     updateProject,
     deleteProject
 } from '../repositories/project.repository.js';
-
-// Helper to create errors with HTTP status codes
-const createError = (message, statusCode) => {
-    const error = new Error(message);
-    error.statusCode = statusCode;
-    return error;
-};
-
-// Ensure workspace exists and requester is a member
-const requireWorkspaceMembership = async (workspaceId, userId) => {
-    const workspace = await findWorkspaceById(workspaceId);
-
-    if (!workspace) {
-        throw createError('Workspace not found', 404);
-    }
-
-    const membership = await findWorkspaceMembership(workspaceId, userId);
-
-    if (!membership) {
-        throw createError('You do not have access to this workspace', 403);
-    }
-
-    return { workspace, membership };
-};
-
-// Load project, then authorize against its workspace
-const requireProjectAccess = async (projectId, userId) => {
-    const project = await findProjectById(projectId);
-
-    if (!project) {
-        throw createError('Project not found', 404);
-    }
-
-    const { membership } = await requireWorkspaceMembership(
-        project.workspaceId,
-        userId
-    );
-
-    return { project, membership };
-};
+import { AppError } from '../utils/AppError.js';
+import { requireProjectAccess, requireWorkspaceMember } from '../utils/authorization.js';
 
 // 1. Create project
 export const createProjectService = async (
@@ -57,10 +14,12 @@ export const createProjectService = async (
     userId,
     projectData
 ) => {
-    const { membership } = await requireWorkspaceMembership(workspaceId, userId);
+    const { membership } = await requireWorkspaceMember(workspaceId, userId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
     if (!['owner', 'admin'].includes(membership.role)) {
-        throw createError(
+        throw new AppError(
             'Only workspace owners and admins can create projects',
             403
         );
@@ -78,7 +37,7 @@ export const createProjectService = async (
         );
     } catch (error) {
         if (error.code === '23505') {
-            throw createError(
+            throw new AppError(
                 'A project with this key already exists in this workspace',
                 409
             );
@@ -90,24 +49,30 @@ export const createProjectService = async (
 
 // 2. Get all projects in a workspace
 export const getWorkspaceProjectsService = async (workspaceId, userId) => {
-    await requireWorkspaceMembership(workspaceId, userId);
+    await requireWorkspaceMember(workspaceId, userId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
     return await findProjectsByWorkspaceId(workspaceId);
 };
 
 // 3. Get project by ID
 export const getProjectByIdService = async (projectId, userId) => {
-    const { project } = await requireProjectAccess(projectId, userId);
+    const { project } = await requireProjectAccess(projectId, userId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
     return project;
 };
 
 // 4. Update project
 export const updateProjectService = async (projectId, userId, updateData) => {
-    const { membership } = await requireProjectAccess(projectId, userId);
+    const { workspaceMembership } = await requireProjectAccess(projectId, userId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
-    if (!['owner', 'admin'].includes(membership.role)) {
-        throw createError(
+    if (!['owner', 'admin'].includes(workspaceMembership.role)) {
+        throw new AppError(
             'Only workspace owners and admins can update projects',
             403
         );
@@ -117,7 +82,7 @@ export const updateProjectService = async (projectId, userId, updateData) => {
         return await updateProject(projectId, updateData);
     } catch (error) {
         if (error.code === '23505') {
-            throw createError(
+            throw new AppError(
                 'A project with this key already exists in this workspace',
                 409
             );
@@ -129,10 +94,12 @@ export const updateProjectService = async (projectId, userId, updateData) => {
 
 // 5. Delete project
 export const deleteProjectService = async (projectId, userId) => {
-    const { membership } = await requireProjectAccess(projectId, userId);
+    const { workspaceMembership } = await requireProjectAccess(projectId, userId, {
+        forbiddenMessage: 'You do not have access to this workspace'
+    });
 
-    if (membership.role !== 'owner') {
-        throw createError(
+    if (workspaceMembership.role !== 'owner') {
+        throw new AppError(
             'Only the workspace owner can delete projects',
             403
         );

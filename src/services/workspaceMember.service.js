@@ -1,6 +1,4 @@
 import {
-    findUserByEmail,
-    findWorkspaceById,
     findWorkspaceMembership,
     addWorkspaceMember,
     findWorkspaceMembers,
@@ -8,34 +6,10 @@ import {
     updateWorkspaceMember,
     removeWorkspaceMember
 } from '../repositories/workspaceMember.repository.js';
+import { findUserByEmail } from '../repositories/workspaceMember.repository.js';
 import { findUserById } from '../repositories/user.repository.js';
-
-// Reusable error helper
-const createError = (message, statusCode) => {
-    const error = new Error(message);
-    error.statusCode = statusCode;
-    return error;
-};
-
-// Check workspace and requester membership
-const checkWorkspaceAccess = async (workspaceId, requesterId) => {
-    const workspace = await findWorkspaceById(workspaceId);
-
-    if (!workspace) {
-        throw createError('Workspace not found', 404);
-    }
-
-    const membership = await findWorkspaceMembership(
-        workspaceId,
-        requesterId
-    );
-
-    if (!membership) {
-        throw createError('You are not a member of this workspace', 403);
-    }
-
-    return { workspace, membership };
-};
+import { AppError } from '../utils/AppError.js';
+import { requireWorkspaceMember } from '../utils/authorization.js';
 
 // 1. Add workspace member
 export const addWorkspaceMemberService = async (
@@ -43,18 +17,17 @@ export const addWorkspaceMemberService = async (
     requesterId,
     memberData
 ) => {
-    const { membership } = await checkWorkspaceAccess(
-        workspaceId,
-        requesterId
-    );
+    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
+        forbiddenMessage: 'You are not a member of this workspace'
+    });
 
     if (!['owner', 'admin'].includes(membership.role)) {
-        throw createError('You do not have permission to add members', 403);
+        throw new AppError('You do not have permission to add members', 403);
     }
 
     // Only owners can assign the admin role
     if (memberData.role === 'admin' && membership.role !== 'owner') {
-        throw createError('Only the workspace owner can assign the admin role', 403);
+        throw new AppError('Only the workspace owner can assign the admin role', 403);
     }
 
     let user = null;
@@ -62,13 +35,13 @@ export const addWorkspaceMemberService = async (
     if (memberData.userId) {
         user = await findUserById(memberData.userId);
         if (!user) {
-            throw createError('User not found', 404);
+            throw new AppError('User not found', 404);
         }
     } else {
         user = await findUserByEmail(memberData.email);
 
         if (!user) {
-            throw createError('No registered user found with this email', 404);
+            throw new AppError('No registered user found with this email', 404);
         }
     }
 
@@ -78,7 +51,7 @@ export const addWorkspaceMemberService = async (
     );
 
     if (existingMembership) {
-        throw createError('User is already a workspace member', 409);
+        throw new AppError('User is already a workspace member', 409);
     }
 
     return await addWorkspaceMember({
@@ -93,7 +66,9 @@ export const getWorkspaceMembersService = async (
     workspaceId,
     requesterId
 ) => {
-    await checkWorkspaceAccess(workspaceId, requesterId);
+    await requireWorkspaceMember(workspaceId, requesterId, {
+        forbiddenMessage: 'You are not a member of this workspace'
+    });
 
     return await findWorkspaceMembers(workspaceId);
 };
@@ -104,7 +79,9 @@ export const getWorkspaceMemberByIdService = async (
     memberId,
     requesterId
 ) => {
-    await checkWorkspaceAccess(workspaceId, requesterId);
+    await requireWorkspaceMember(workspaceId, requesterId, {
+        forbiddenMessage: 'You are not a member of this workspace'
+    });
 
     const member = await findWorkspaceMemberById(
         workspaceId,
@@ -112,7 +89,7 @@ export const getWorkspaceMemberByIdService = async (
     );
 
     if (!member) {
-        throw createError('Workspace member not found', 404);
+        throw new AppError('Workspace member not found', 404);
     }
 
     return member;
@@ -125,14 +102,13 @@ export const updateWorkspaceMemberService = async (
     requesterId,
     memberData
 ) => {
-    const { membership } = await checkWorkspaceAccess(
-        workspaceId,
-        requesterId
-    );
+    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
+        forbiddenMessage: 'You are not a member of this workspace'
+    });
 
     // Only the workspace owner can change member roles
     if (membership.role !== 'owner') {
-        throw createError('Only the workspace owner can update member roles', 403);
+        throw new AppError('Only the workspace owner can update member roles', 403);
     }
 
     const targetMember = await findWorkspaceMemberById(
@@ -141,11 +117,11 @@ export const updateWorkspaceMemberService = async (
     );
 
     if (!targetMember) {
-        throw createError('Workspace member not found', 404);
+        throw new AppError('Workspace member not found', 404);
     }
 
     if (targetMember.role === 'owner') {
-        throw createError('The workspace owner role cannot be changed here', 403);
+        throw new AppError('The workspace owner role cannot be changed here', 403);
     }
 
     return await updateWorkspaceMember(
@@ -161,13 +137,12 @@ export const removeWorkspaceMemberService = async (
     memberId,
     requesterId
 ) => {
-    const { membership } = await checkWorkspaceAccess(
-        workspaceId,
-        requesterId
-    );
+    const { membership } = await requireWorkspaceMember(workspaceId, requesterId, {
+        forbiddenMessage: 'You are not a member of this workspace'
+    });
 
     if (!['owner', 'admin'].includes(membership.role)) {
-        throw createError('You do not have permission to remove members', 403);
+        throw new AppError('You do not have permission to remove members', 403);
     }
 
     const targetMember = await findWorkspaceMemberById(
@@ -176,16 +151,16 @@ export const removeWorkspaceMemberService = async (
     );
 
     if (!targetMember) {
-        throw createError('Workspace member not found', 404);
+        throw new AppError('Workspace member not found', 404);
     }
 
     if (targetMember.role === 'owner') {
-        throw createError('The workspace owner cannot be removed', 403);
+        throw new AppError('The workspace owner cannot be removed', 403);
     }
 
     // Admins can remove regular members, but not other admins
     if (membership.role === 'admin' && targetMember.role !== 'member') {
-        throw createError('Admins can only remove regular members', 403);
+        throw new AppError('Admins can only remove regular members', 403);
     }
 
     return await removeWorkspaceMember(workspaceId, memberId);
