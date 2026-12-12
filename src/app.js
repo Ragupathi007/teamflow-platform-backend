@@ -23,6 +23,7 @@ import activityRouter from './routes/activity.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';
 import { createRateLimiter } from './middleware/rateLimit.middleware.js';
 import { env } from './config/env.js';
+import { pool } from './config/database.js';
 
 const app = express();
 
@@ -64,6 +65,16 @@ app.use(
         }
     })
 );
+
+// Health check endpoint
+app.get('/api/v1/health', async (req, res, next) => {
+    try {
+        await pool.query('SELECT 1');
+        return res.status(200).json({ success: true, status: 'ok' });
+    } catch (error) {
+        return next(error);
+    }
+});
 
 // API routes
 app.use('/api/v1/auth', authLimiter, authRoutes);

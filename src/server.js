@@ -3,6 +3,7 @@ import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import app from './app.js';
 import { env } from './config/env.js';
+import { ensureSchema } from './db/ensureSchema.js';
 import { setSocketServer } from './utils/socket.js';
 
 const server = http.createServer(app);
@@ -42,4 +43,11 @@ app.set('io', io);
 setSocketServer(io);
 
 const PORT = env.PORT || 3000;
+
+try {
+    await ensureSchema();
+} catch (error) {
+    console.error('Failed to verify/apply database schema on startup:', error.message);
+}
+
 server.listen(PORT, () => console.log(`Server running at ${env.BASE_URL} on port ${PORT}`));

@@ -1,4 +1,4 @@
-import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import {
     activityLogs,
@@ -45,7 +45,7 @@ export const getDashboardSummaryData = async (userId) => {
     const [unreadRow] = await db
         .select({ count: sql`count(*)::int` })
         .from(notifications)
-        .where(sql`${notifications.userId} = ${userId} AND ${notifications.isRead} = false`);
+        .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
 
     const unreadNotificationCount = unreadRow?.count ?? 0;
 
