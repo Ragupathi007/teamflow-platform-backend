@@ -64,6 +64,7 @@ export const updateProjectSchema = z.object({
 
 
 export const listProjectsQuerySchema = z.object({
+    workspaceId: z.string().uuid('Invalid workspace ID').optional(),
     search: z.string().trim().max(150, 'Search cannot exceed 150 characters').optional(),
     sortBy: z.enum(['createdAt', 'updatedAt']).optional().default('createdAt'),
     sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),

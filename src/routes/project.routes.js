@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import {
     createProject,
+    getUserProjects,
     getWorkspaceProjects,
     getProjectById,
     updateProject,
@@ -42,6 +43,13 @@ workspaceProjectRouter.get(
     getWorkspaceProjects
 );
 
+// 2b. Get all projects across user's workspaces
+projectRouter.get(
+    '/',
+    validate(listProjectsQuerySchema, 'query'),
+    getUserProjects
+);
+
 // 3. Get project by ID
 projectRouter.get(
     '/:id',
@@ -63,4 +71,3 @@ projectRouter.delete(
     validate(projectIdParamSchema, 'params'),
     deleteProject
 );
-export const projectIssueRouter = Router();

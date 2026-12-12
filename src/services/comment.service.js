@@ -1,8 +1,9 @@
 import { findIssueById } from '../repositories/issue.repository.js';
-import { findProjectMembershipByUser } from '../repositories/projectMember.repository.js';
+import { findProjectMembers, findProjectMembershipByUser } from '../repositories/projectMember.repository.js';
 import { addComment, deleteComment, findCommentById, findCommentsByIssueId, updateComment } from '../repositories/comment.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { requireProjectAccess } from '../utils/authorization.js';
+import { dispatchNotifications, recordActivity } from './event.service.js';
 
 const canManageIssueLike = (workspaceMembership, projectMembership) => {
     if (['owner', 'admin'].includes(workspaceMembership?.role)) {
@@ -50,7 +51,7 @@ const getCommentAccessContext = async (commentId, requesterId) => {
 
 // Create a comment on an issue
 export const createCommentService = async (issueId, requesterId, content) => {
-    const { project, workspaceMembership, projectMembership } = await getIssueAccessContext(issueId, requesterId);
+    const { issue, project, workspaceMembership, projectMembership } = await getIssueAccessContext(issueId, requesterId);
 
     if (!canManageIssueLike(workspaceMembership, projectMembership)) {
         throw new AppError('You do not have permission to comment on this issue', 403);
@@ -71,6 +72,62 @@ export const createCommentService = async (issueId, requesterId, content) => {
     if (!comment) {
         throw new AppError('Comment not found', 404);
     }
+
+    const issueKey = `${project.key}-${issue.issueNumber}`;
+    const notificationsToSend = [];
+    const mentionedUserIds = new Set();
+
+    const mentionMatches = content.match(/@([a-zA-Z0-9._-]+)/g) ?? [];
+    if (mentionMatches.length > 0) {
+        const mentionTokens = new Set(mentionMatches.map((m) => m.slice(1).toLowerCase()));
+        const members = await findProjectMembers(project.id, { limit: 100, offset: 0 });
+        for (const member of members) {
+            const nameHandle = member.name.trim().toLowerCase().replace(/\s+/g, '');
+            const firstToken = member.name.trim().toLowerCase().split(/\s+/)[0];
+            const emailPrefix = member.email.split('@')[0]?.toLowerCase();
+            if (
+                mentionTokens.has(nameHandle) ||
+                mentionTokens.has(firstToken) ||
+                (emailPrefix && mentionTokens.has(emailPrefix))
+            ) {
+                mentionedUserIds.add(member.userId);
+                notificationsToSend.push({
+                    userId: member.userId,
+                    type: 'USER_MENTIONED',
+                    title: `${comment.authorName} mentioned you on ${issueKey}`,
+                    message: `"${content.slice(0, 120)}${content.length > 120 ? '...' : ''}"`,
+                    entityType: 'issue',
+                    entityId: issue.id
+                });
+            }
+        }
+    }
+
+    const watchers = [issue.reporterId, issue.assigneeId].filter(Boolean);
+    for (const watcherId of watchers) {
+        if (mentionedUserIds.has(watcherId)) continue;
+        notificationsToSend.push({
+            userId: watcherId,
+            type: 'COMMENT_ADDED',
+            title: `New comment on ${issueKey}`,
+            message: `${comment.authorName} commented on "${issue.title}".`,
+            entityType: 'issue',
+            entityId: issue.id
+        });
+    }
+
+    await Promise.all([
+        dispatchNotifications(requesterId, notificationsToSend),
+        recordActivity({
+            actorId: requesterId,
+            workspaceId: project.workspaceId,
+            projectId: project.id,
+            entityType: 'comment',
+            entityId: comment.id,
+            action: 'COMMENT_ADDED',
+            metadata: { issueKey, issueTitle: issue.title }
+        })
+    ]);
 
     return comment;
 };

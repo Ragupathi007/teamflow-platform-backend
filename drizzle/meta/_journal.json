@@ -64,6 +64,20 @@
       "when": 1795511186102,
       "tag": "0008_misty_onslaught",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797078000000,
+      "tag": "0009_notifications_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797078060000,
+      "tag": "0010_notification_types_extension",
+      "breakpoints": true
     }
   ]
 }

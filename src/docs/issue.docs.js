@@ -1,5 +1,50 @@
 /**
  * @openapi
+ * /api/v1/issues:
+ *   get:
+ *     tags:
+ *       - Issues
+ *     summary: List accessible issues across all projects
+ *     operationId: getAllIssues
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: workspaceId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: projectId
+ *         schema:
+ *           type: string
+ *           format: uuid
+ *       - in: query
+ *         name: status
+ *         schema:
+ *           type: string
+ *           enum: [backlog, todo, in_progress, in_review, done]
+ *       - in: query
+ *         name: priority
+ *         schema:
+ *           type: string
+ *           enum: [lowest, low, medium, high, highest]
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *           enum: [task, bug, story, epic]
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *     responses:
+ *       '200':
+ *         description: Issues retrieved successfully.
+ */
+
+/**
+ * @openapi
  * /api/v1/projects/{projectId}/issues:
  *   post:
  *     tags:

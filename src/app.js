@@ -18,6 +18,8 @@ import projectMemberRoutes from './routes/projectMember.routes.js';
 import { projectIssueRouter, issueRouter } from './routes/issue.routes.js';
 import commentRouter from './routes/comment.routes.js';
 import notificationRouter from './routes/notification.routes.js';
+import dashboardRouter from './routes/dashboard.routes.js';
+import activityRouter from './routes/activity.routes.js';
 import { globalErrorHandler } from './utils/AppError.js';
 import { createRateLimiter } from './middleware/rateLimit.middleware.js';
 import { env } from './config/env.js';
@@ -75,6 +77,8 @@ app.use('/api/v1/projects', projectIssueRouter);
 app.use('/api/v1/issues', issueRouter);
 app.use('/api/v1', commentRouter);
 app.use('/api/v1/notifications', notificationRouter);
+app.use('/api/v1/dashboard', dashboardRouter);
+app.use('/api/v1/activity', activityRouter);
 
 // Error handler must be registered after all routes
 app.use(globalErrorHandler);

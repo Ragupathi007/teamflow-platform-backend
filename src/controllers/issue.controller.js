@@ -1,6 +1,7 @@
 import {
     createIssueService,
     deleteIssueService,
+    getAllIssuesService,
     getIssueByIdService,
     getProjectIssuesService,
     updateIssueService
@@ -28,6 +29,23 @@ export const getProjectIssues = async (req, res, next) => {
     try {
         const issues = await getProjectIssuesService(
             req.params.projectId,
+            req.user.id,
+            req.validatedQuery ?? req.query
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Issues retrieved successfully',
+            data: issues
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const getAllIssues = async (req, res, next) => {
+    try {
+        const issues = await getAllIssuesService(
             req.user.id,
             req.validatedQuery ?? req.query
         );

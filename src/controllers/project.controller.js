@@ -1,5 +1,6 @@
 import {
     createProjectService,
+    getUserProjectsService,
     getWorkspaceProjectsService,
     getProjectByIdService,
     updateProjectService,
@@ -30,6 +31,24 @@ export const getWorkspaceProjects = async (req, res, next) => {
     try {
         const projects = await getWorkspaceProjectsService(
             req.params.workspaceId,
+            req.user.id,
+            req.validatedQuery ?? req.query
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: 'Projects retrieved successfully',
+            data: projects
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// 2b. Get all projects across user's workspaces
+export const getUserProjects = async (req, res, next) => {
+    try {
+        const projects = await getUserProjectsService(
             req.user.id,
             req.validatedQuery ?? req.query
         );

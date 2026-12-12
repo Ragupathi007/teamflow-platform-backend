@@ -8,6 +8,7 @@ import {
 } from '../repositories/workspace.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { requireWorkspaceMember, requireWorkspaceRole } from '../utils/authorization.js';
+import { recordActivity } from './event.service.js';
 
 // Generate URL-friendly workspace slug
 const generateSlug = (name) => {
@@ -33,7 +34,7 @@ export const createWorkspaceService = async (userId, workspaceData) => {
         );
     }
 
-    return await createWorkspace(
+    const workspace = await createWorkspace(
         {
             name: workspaceData.name,
             slug,
@@ -41,6 +42,17 @@ export const createWorkspaceService = async (userId, workspaceData) => {
         },
         userId
     );
+
+    await recordActivity({
+        actorId: userId,
+        workspaceId: workspace.id,
+        entityType: 'workspace',
+        entityId: workspace.id,
+        action: 'WORKSPACE_CREATED',
+        metadata: { name: workspace.name, slug: workspace.slug }
+    });
+
+    return workspace;
 };
 
 // 2. Get all workspaces belonging to the logged-in user
@@ -82,7 +94,20 @@ export const updateWorkspaceService = async (
         roleForbiddenMessage: 'Only workspace owners and admins can update the workspace'
     });
 
-    return await updateWorkspace(workspaceId, updateData);
+    const updated = await updateWorkspace(workspaceId, updateData);
+
+    if (updated) {
+        await recordActivity({
+            actorId: userId,
+            workspaceId: updated.id,
+            entityType: 'workspace',
+            entityId: updated.id,
+            action: 'WORKSPACE_UPDATED',
+            metadata: { name: updated.name }
+        });
+    }
+
+    return updated;
 };
 
 // 5. Delete workspace

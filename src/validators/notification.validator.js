@@ -17,7 +17,9 @@ export const listNotificationsQuerySchema = z.object({
         'PROJECT_ROLE_CHANGED',
         'PROJECT_MEMBER_REMOVED',
         'ISSUE_ASSIGNED',
+        'ISSUE_REASSIGNED',
         'ISSUE_STATUS_CHANGED',
+        'ISSUE_PRIORITY_CHANGED',
         'ISSUE_UPDATED',
         'COMMENT_ADDED',
         'USER_MENTIONED'

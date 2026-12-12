@@ -3,6 +3,7 @@ import { Router } from 'express';
 import {
     createIssue,
     deleteIssue,
+    getAllIssues,
     getIssueById,
     getProjectIssues,
     updateIssue
@@ -13,6 +14,7 @@ import { validate } from '../middleware/validate.middleware.js';
 import {
     createIssueSchema,
     issueIdParamSchema,
+    listAllIssuesQuerySchema,
     listIssuesQuerySchema,
     projectIssueParamsSchema,
     updateIssueSchema
@@ -36,6 +38,12 @@ projectIssueRouter.get(
     validate(projectIssueParamsSchema, 'params'),
     validate(listIssuesQuerySchema, 'query'),
     getProjectIssues
+);
+
+issueRouter.get(
+    '/',
+    validate(listAllIssuesQuerySchema, 'query'),
+    getAllIssues
 );
 
 issueRouter.get(

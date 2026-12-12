@@ -1,7 +1,7 @@
-import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
-import { issues, users } from '../db/schema.js';
+import { issues, projects, users, workspaceMembers, workspaces } from '../db/schema.js';
 
 const baseIssueSelection = {
     id: issues.id,
@@ -95,6 +95,97 @@ export const findIssuesByProjectId = async (projectId, filters = {}) => {
         .orderBy(...orderBy)
         .limit(limit)
         .offset(offset);
+};
+
+export const findIssuesByUserId = async (userId, filters = {}) => {
+    const conditions = [eq(workspaceMembers.userId, userId)];
+
+    if (filters.workspaceId) {
+        conditions.push(eq(projects.workspaceId, filters.workspaceId));
+    }
+    if (filters.projectId) {
+        conditions.push(eq(issues.projectId, filters.projectId));
+    }
+    if (filters.status) {
+        conditions.push(eq(issues.status, filters.status));
+    }
+    if (filters.type) {
+        conditions.push(eq(issues.type, filters.type));
+    }
+    if (filters.priority) {
+        conditions.push(eq(issues.priority, filters.priority));
+    }
+    if (filters.assigneeId) {
+        conditions.push(eq(issues.assigneeId, filters.assigneeId));
+    }
+    if (filters.reporterId) {
+        conditions.push(eq(issues.reporterId, filters.reporterId));
+    }
+    if (filters.search) {
+        const pattern = `%${filters.search}%`;
+        conditions.push(or(ilike(issues.title, pattern), ilike(issues.description, pattern)));
+    }
+
+    const limit = Math.min(Math.max(Number(filters.limit) || 50, 1), 100);
+    const offset = Math.max(Number(filters.offset) || 0, 0);
+
+    const sortMap = {
+        createdAt: issues.createdAt,
+        updatedAt: issues.updatedAt,
+        priority: issues.priority
+    };
+    const sortColumn = sortMap[filters.sortBy] || issues.createdAt;
+    const direction = filters.sortOrder === 'asc' ? asc : desc;
+    const orderBy = [direction(sortColumn)];
+    if (filters.sortBy !== 'createdAt') {
+        orderBy.push(desc(issues.createdAt));
+    }
+    orderBy.push(desc(issues.issueNumber));
+
+    const rows = await db
+        .select({
+            ...baseIssueSelection,
+            projectKey: projects.key,
+            projectName: projects.name,
+            workspaceId: projects.workspaceId,
+            workspaceName: workspaces.name,
+            workspaceRole: workspaceMembers.role
+        })
+        .from(issues)
+        .innerJoin(projects, eq(issues.projectId, projects.id))
+        .innerJoin(workspaces, eq(projects.workspaceId, workspaces.id))
+        .innerJoin(
+            workspaceMembers,
+            and(
+                eq(workspaceMembers.workspaceId, workspaces.id),
+                eq(workspaceMembers.userId, userId)
+            )
+        )
+        .where(and(...conditions))
+        .orderBy(...orderBy)
+        .limit(limit)
+        .offset(offset);
+
+    if (!rows.length) return [];
+
+    const userIds = Array.from(
+        new Set(
+            rows.flatMap((r) => [r.reporterId, r.assigneeId].filter(Boolean))
+        )
+    );
+    const userRows = userIds.length
+        ? await db
+            .select({ id: users.id, name: users.name })
+            .from(users)
+            .where(inArray(users.id, userIds))
+        : [];
+    const userMap = new Map(userRows.map((u) => [u.id, u.name]));
+
+    return rows.map((row) => ({
+        ...row,
+        assigneeName: row.assigneeId ? userMap.get(row.assigneeId) ?? null : null,
+        reporterName: userMap.get(row.reporterId) ?? null
+    }));
 };
 
 export const findIssueById = async (issueId) => {

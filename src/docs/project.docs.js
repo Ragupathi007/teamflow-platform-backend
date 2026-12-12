@@ -128,61 +128,55 @@
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/ServerErrorResponse'
+ */
+
+/**
+ * @openapi
+ * /api/v1/projects:
  *   get:
  *     tags:
  *       - Projects
- *     summary: Get all projects in a workspace
- *     description: >
- *       Returns all projects belonging to the specified workspace. The
- *       authenticated user must be a member of the workspace.
- *     operationId: getWorkspaceProjects
+ *     summary: List all projects across the authenticated user's workspaces
+ *     operationId: getUserProjects
  *     security:
  *       - bearerAuth: []
  *     parameters:
- *       - in: path
+ *       - in: query
  *         name: workspaceId
- *         required: true
- *         description: UUID of the workspace.
  *         schema:
  *           type: string
  *           format: uuid
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *       - in: query
+ *         name: sortBy
+ *         schema:
+ *           type: string
+ *           enum: [createdAt, updatedAt]
+ *           default: createdAt
+ *       - in: query
+ *         name: sortOrder
+ *         schema:
+ *           type: string
+ *           enum: [asc, desc]
+ *           default: desc
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 50
+ *       - in: query
+ *         name: offset
+ *         schema:
+ *           type: integer
+ *           default: 0
  *     responses:
  *       '200':
  *         description: Projects retrieved successfully.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/GetProjectsResponse'
- *       '400':
- *         description: Invalid workspace ID.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ValidationErrorResponse'
  *       '401':
  *         description: Authentication token is missing, invalid, or expired.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/UnauthorizedErrorResponse'
- *       '403':
- *         description: The user is not a member of this workspace.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ForbiddenErrorResponse'
- *       '404':
- *         description: Workspace not found.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/NotFoundErrorResponse'
- *       '500':
- *         description: Unexpected server or database error.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/ServerErrorResponse'
  */
 
 /**

@@ -1,9 +1,10 @@
 
-import { and, asc, desc, eq, ilike, or } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 
 import { db } from '../db/index.js';
 
 import {
+    projects,
     workspaces,
     workspaceMembers
 } from '../db/schema.js';
@@ -57,7 +58,7 @@ export const findWorkspacesByUserId = async (userId, filters = {}) => {
     const sortColumn = sortMap[filters.sortBy] || workspaces.createdAt;
     const direction = filters.sortOrder === 'asc' ? asc : desc;
 
-    return await db
+    const rows = await db
         .select({
             id: workspaces.id,
             name: workspaces.name,
@@ -77,6 +78,37 @@ export const findWorkspacesByUserId = async (userId, filters = {}) => {
         .orderBy(direction(sortColumn), desc(workspaces.createdAt))
         .limit(safeLimit)
         .offset(safeOffset);
+
+    if (!rows.length) return [];
+
+    const workspaceIds = rows.map((w) => w.id);
+    const [projectCountRows, memberCountRows] = await Promise.all([
+        db
+            .select({
+                workspaceId: projects.workspaceId,
+                projectCount: sql`count(*)::int`
+            })
+            .from(projects)
+            .where(inArray(projects.workspaceId, workspaceIds))
+            .groupBy(projects.workspaceId),
+        db
+            .select({
+                workspaceId: workspaceMembers.workspaceId,
+                memberCount: sql`count(*)::int`
+            })
+            .from(workspaceMembers)
+            .where(inArray(workspaceMembers.workspaceId, workspaceIds))
+            .groupBy(workspaceMembers.workspaceId)
+    ]);
+
+    const projectMap = new Map(projectCountRows.map((r) => [r.workspaceId, r.projectCount ?? 0]));
+    const memberMap = new Map(memberCountRows.map((r) => [r.workspaceId, r.memberCount ?? 0]));
+
+    return rows.map((w) => ({
+        ...w,
+        projectCount: projectMap.get(w.id) ?? 0,
+        memberCount: memberMap.get(w.id) ?? 0
+    }));
 };
 
 // Find workspace by ID

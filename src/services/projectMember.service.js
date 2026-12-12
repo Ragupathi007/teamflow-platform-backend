@@ -14,6 +14,7 @@ import {
 } from '../repositories/projectMember.repository.js';
 import { AppError } from '../utils/AppError.js';
 import { requireProjectAccess } from '../utils/authorization.js';
+import { dispatchNotifications, recordActivity } from './event.service.js';
 
 const ROLE_RANK = {
     viewer: 1,
@@ -139,7 +140,29 @@ export const addProjectMemberService = async (projectId, requesterId, memberData
         const currentLead = await findProjectLead(projectId);
 
         try {
-            return await addProjectLeadMemberTransactional(projectId, user.id, currentLead?.id);
+            const addedLead = await addProjectLeadMemberTransactional(projectId, user.id, currentLead?.id);
+            await Promise.all([
+                dispatchNotifications(requesterId, [
+                    {
+                        userId: user.id,
+                        type: 'PROJECT_MEMBER_ADDED',
+                        title: `Added to ${project.name}`,
+                        message: `You were added to project "${project.name}" (${project.key}) as ${role}.`,
+                        entityType: 'project',
+                        entityId: project.id
+                    }
+                ]),
+                recordActivity({
+                    actorId: requesterId,
+                    workspaceId: project.workspaceId,
+                    projectId: project.id,
+                    entityType: 'project_member',
+                    entityId: addedLead.id,
+                    action: 'PROJECT_MEMBER_ADDED',
+                    metadata: { memberName: user.name, role, projectName: project.name }
+                })
+            ]);
+            return addedLead;
         } catch (error) {
             if (error.code === '23505') {
                 throw new AppError('User is already a project member', 409);
@@ -149,11 +172,33 @@ export const addProjectMemberService = async (projectId, requesterId, memberData
     }
 
     try {
-        return await addProjectMember({
+        const added = await addProjectMember({
             projectId,
             userId: user.id,
             role
         });
+        await Promise.all([
+            dispatchNotifications(requesterId, [
+                {
+                    userId: user.id,
+                    type: 'PROJECT_MEMBER_ADDED',
+                    title: `Added to ${project.name}`,
+                    message: `You were added to project "${project.name}" (${project.key}) as ${role}.`,
+                    entityType: 'project',
+                    entityId: project.id
+                }
+            ]),
+            recordActivity({
+                actorId: requesterId,
+                workspaceId: project.workspaceId,
+                projectId: project.id,
+                entityType: 'project_member',
+                entityId: added.id,
+                action: 'PROJECT_MEMBER_ADDED',
+                metadata: { memberName: user.name, role, projectName: project.name }
+            })
+        ]);
+        return added;
     } catch (error) {
         if (error.code === '23505') {
             throw new AppError('User is already a project member', 409);
@@ -189,7 +234,7 @@ export const updateProjectMemberService = async (
     requesterId,
     memberData
 ) => {
-    const { workspaceMembership, requesterProjectMembership } =
+    const { project, workspaceMembership, requesterProjectMembership } =
         await getProjectAccessContext(projectId, requesterId);
 
     const targetMember = await findProjectMemberById(projectId, memberId);
@@ -200,6 +245,35 @@ export const updateProjectMemberService = async (
 
     const nextRole = memberData.role;
     const isWorkspaceOwner = workspaceMembership.role === 'owner';
+
+    const notifyRoleChange = async (updatedRow) => {
+        if (!updatedRow || targetMember.role === nextRole) return;
+        await Promise.all([
+            dispatchNotifications(requesterId, [
+                {
+                    userId: targetMember.userId,
+                    type: 'PROJECT_ROLE_CHANGED',
+                    title: `Project role updated`,
+                    message: `Your role in "${project.name}" (${project.key}) changed from ${targetMember.role} to ${nextRole}.`,
+                    entityType: 'project',
+                    entityId: project.id
+                }
+            ]),
+            recordActivity({
+                actorId: requesterId,
+                workspaceId: project.workspaceId,
+                projectId: project.id,
+                entityType: 'project_member',
+                entityId: targetMember.id,
+                action: 'PROJECT_ROLE_CHANGED',
+                metadata: {
+                    memberName: targetMember.name,
+                    fromRole: targetMember.role,
+                    toRole: nextRole
+                }
+            })
+        ]);
+    };
 
     if (nextRole === 'lead') {
         if (!isWorkspaceOwner) {
@@ -212,6 +286,7 @@ export const updateProjectMemberService = async (
 
         const currentLead = await findProjectLead(projectId);
         const updated = await transferProjectLead(projectId, targetMember.id, currentLead?.id);
+        await notifyRoleChange(updated);
         return updated;
     }
 
@@ -228,7 +303,9 @@ export const updateProjectMemberService = async (
             throw new AppError('Project leads and admins cannot promote themselves to higher roles', 403);
         }
 
-        return await updateProjectMemberRole(projectId, memberId, nextRole);
+        const updated = await updateProjectMemberRole(projectId, memberId, nextRole);
+        await notifyRoleChange(updated);
+        return updated;
     }
 
     // member/viewer
@@ -236,7 +313,9 @@ export const updateProjectMemberService = async (
         if (targetMember.role === 'lead') {
             throw new AppError('The project lead cannot be demoted. Transfer the lead role first', 403);
         }
-        return await updateProjectMemberRole(projectId, memberId, nextRole);
+        const updated = await updateProjectMemberRole(projectId, memberId, nextRole);
+        await notifyRoleChange(updated);
+        return updated;
     }
 
     ensureCanManageRegularRoles({
@@ -247,12 +326,14 @@ export const updateProjectMemberService = async (
         requesterId
     });
 
-    return await updateProjectMemberRole(projectId, memberId, nextRole);
+    const updated = await updateProjectMemberRole(projectId, memberId, nextRole);
+    await notifyRoleChange(updated);
+    return updated;
 };
 
 // 5. Remove project member
 export const removeProjectMemberService = async (projectId, memberId, requesterId) => {
-    const { workspaceMembership, requesterProjectMembership } =
+    const { project, workspaceMembership, requesterProjectMembership } =
         await getProjectAccessContext(projectId, requesterId);
 
     const targetMember = await findProjectMemberById(projectId, memberId);
@@ -267,21 +348,43 @@ export const removeProjectMemberService = async (projectId, memberId, requesterI
 
     const isWorkspaceOwner = workspaceMembership.role === 'owner';
 
-    if (isWorkspaceOwner) {
-        return await removeProjectMember(projectId, memberId);
+    if (!isWorkspaceOwner) {
+        if (!canManageProjectMembers(workspaceMembership, requesterProjectMembership)) {
+            throw new AppError('You do not have permission to remove project members', 403);
+        }
+
+        if (targetMember.role === 'admin') {
+            throw new AppError('Only the workspace owner can remove a project admin', 403);
+        }
+
+        if (requesterProjectMembership?.role === 'admin' && targetMember.role !== 'member' && targetMember.role !== 'viewer') {
+            throw new AppError('Project admins can remove only regular members and viewers', 403);
+        }
     }
 
-    if (!canManageProjectMembers(workspaceMembership, requesterProjectMembership)) {
-        throw new AppError('You do not have permission to remove project members', 403);
+    const removed = await removeProjectMember(projectId, memberId);
+    if (removed) {
+        await Promise.all([
+            dispatchNotifications(requesterId, [
+                {
+                    userId: targetMember.userId,
+                    type: 'PROJECT_MEMBER_REMOVED',
+                    title: `Removed from ${project.name}`,
+                    message: `You were removed from project "${project.name}" (${project.key}).`,
+                    entityType: 'project',
+                    entityId: project.id
+                }
+            ]),
+            recordActivity({
+                actorId: requesterId,
+                workspaceId: project.workspaceId,
+                projectId: project.id,
+                entityType: 'project_member',
+                entityId: targetMember.id,
+                action: 'PROJECT_MEMBER_REMOVED',
+                metadata: { memberName: targetMember.name }
+            })
+        ]);
     }
-
-    if (targetMember.role === 'admin') {
-        throw new AppError('Only the workspace owner can remove a project admin', 403);
-    }
-
-    if (requesterProjectMembership?.role === 'admin' && targetMember.role !== 'member' && targetMember.role !== 'viewer') {
-        throw new AppError('Project admins can remove only regular members and viewers', 403);
-    }
-
-    return await removeProjectMember(projectId, memberId);
+    return removed;
 };
